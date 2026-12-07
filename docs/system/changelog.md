@@ -5,6 +5,7 @@
 ---
 
 ## 2026-12-07 — Pre-Deploy Readiness Check (`make cloud-check`), GKE GAR IAM Binding & Auto-Retry Push Loop
+- Added `scripts/providers/gcp/access.sh` (invoked via `scripts/cloud.sh access grant|revoke|list`) to manage least-privilege teammate Gmail IAM roles (`--level ops|dev`) without granting Billing or Owner access.
 - Added `scripts/cloud.sh check` (`make cloud-check`) and `--verify-only` in `providers/{gcp,aws}/push.sh` to validate `output/images.env`, remote registry digests, Kubernetes API reachability, ≥3 Ready nodes, and default StorageClass in one command.
 - Updated both `scripts/providers/gcp/push.sh` and `scripts/providers/gcp/up.sh` to idempotently bind `roles/artifactregistry.reader` on the `skl` repository to the GKE node service account (works regardless of whether `push` runs before or after `up`), and improved `skl_wait_platform_ready` in `scripts/lib/common.sh` to dump pod status & warning events on rollout failure.
 - Added `skl_push_images_with_retry` to `scripts/lib/common.sh` and wired it into both `scripts/providers/gcp/push.sh` and `scripts/providers/aws/push.sh` (`--max-retries`, default `0` = retry each image until pushed; `--retry-delay`, default `5s`).

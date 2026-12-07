@@ -46,3 +46,6 @@ experiments/**/raw_logs/
 infra/k8s/platform-secrets.local.yaml
 output/
 key/
+
+# Local AI agent instructions
+AGENTS.md

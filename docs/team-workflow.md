@@ -30,8 +30,14 @@ synthetic Bronze/Silver/Gold execution, and 1-trial fault recovery, and writes:
 
 Between working sessions, pause worker nodes to save compute spend while preserving MinIO/Postgres data:
 ```bash
-make cloud-pause     # scale nodes to 0 (~$0.86/day for 261 GiB PVCs on GKE)
+make cloud-pause     # scale nodes to 0 (~$0.34/day for 261 GiB pd-standard PVCs on GKE)
 make cloud-resume    # restore nodes & wait for pods Ready (~2 minutes)
+```
+
+Grant or revoke shared GCP cluster access for teammates via their Gmail (no Billing/Owner access):
+```bash
+./scripts/cloud.sh access grant member2@gmail.com member3@gmail.com
+./scripts/cloud.sh access list
 ```
 
 Part 1 also runs full fault-tolerance trials via:

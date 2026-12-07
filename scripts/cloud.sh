@@ -36,6 +36,7 @@ Actions:
   deploy  Deploy SKL Kubernetes workloads (100% cloud-agnostic via scripts/kubernetes/deploy.sh)
   pause   Scale worker nodes to 0 while preserving MinIO & Postgres PersistentVolumes
   resume  Scale worker nodes back up and wait for all platform workloads to become Ready
+  access  Manage teammate IAM access (grant | revoke | list) if supported by provider
   status  Show active kubectl context, nodes, pods, and PVCs
   down    Delete namespace skl-platform (releasing disks) and destroy the cluster
 
@@ -155,8 +156,12 @@ case "$ACTION" in
   up)     exec "$PROVIDER_DIR/up.sh" "$@" ;;
   pause)  exec "$PROVIDER_DIR/scale.sh" pause "$@" ;;
   resume) exec "$PROVIDER_DIR/scale.sh" resume "$@" ;;
+  access)
+    [[ -x "$PROVIDER_DIR/access.sh" ]] || skl_die "$TAG" "Provider '${PROVIDER}' does not implement access.sh"
+    exec "$PROVIDER_DIR/access.sh" "$@"
+    ;;
   down)   exec "$PROVIDER_DIR/down.sh" "$@" ;;
   *)
-    skl_die "$TAG" "Unknown action '${ACTION}' (expected: push, up, check, deploy, pause, resume, status, down)"
+    skl_die "$TAG" "Unknown action '${ACTION}' (expected: push, up, check, deploy, pause, resume, access, status, down)"
     ;;
 esac

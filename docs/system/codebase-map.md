@@ -41,7 +41,7 @@ Entry point: `skl = "skl.cli:app"` (defined in `pyproject.toml`, Python 3.11+ / 
 ### Cloud Provider Plugins (`scripts/providers/{gcp,aws}/`)
 | Plugin | Files | Scope |
 | :--- | :--- | :--- |
-| `scripts/providers/gcp/` (Primary) | `cli.sh`, `push.sh`, `up.sh`, `scale.sh`, `down.sh` | `gcloud` + `gke-gcloud-auth-plugin`, Artifact Registry, Zonal GKE Standard (`--trial`, `--spot`), 0-node pause/resume, PD cleanup. |
+| `scripts/providers/gcp/` (Primary) | `cli.sh`, `push.sh`, `up.sh`, `scale.sh`, `down.sh`, `access.sh` | `gcloud` + `gke-gcloud-auth-plugin`, Artifact Registry, Zonal GKE Standard (`--trial`, `--spot`), 0-node pause/resume, PD cleanup, teammate Gmail IAM access (`grant`/`revoke`/`list`). |
 | `scripts/providers/aws/` (Backup) | `cli.sh`, `push.sh`, `up.sh`, `scale.sh`, `down.sh` | AWS CLI v2 + `eksctl`, Amazon ECR, EKS with `gp3` EBS CSI, nodegroup pause/resume, EBS cleanup. |
 
 ### Cloud-Agnostic Kubernetes, Dev & Lab Scripts
