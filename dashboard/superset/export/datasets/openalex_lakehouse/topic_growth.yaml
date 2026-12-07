@@ -1,0 +1,45 @@
+table_name: topic_growth
+schema: gold
+filter_select_enabled: true
+database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
+uuid: 4bb773d7-3842-5b3c-ba76-5d30223807ec
+version: 1.0.0
+columns:
+- column_name: publication_year
+  type: INTEGER
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: display_name
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: is_emerging
+  type: BOOLEAN
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: growth_rate
+  type: DOUBLE
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: publication_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+metrics:
+- metric_name: topic_growth
+  verbose_name: Year-over-year growth
+  expression: MAX(growth_rate)
+  d3format: .1%
+- metric_name: publications
+  verbose_name: Publications
+  expression: SUM(publication_count)

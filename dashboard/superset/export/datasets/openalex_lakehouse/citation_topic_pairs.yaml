@@ -1,0 +1,38 @@
+table_name: citation_topic_pairs
+schema: gold
+filter_select_enabled: true
+database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
+uuid: 7fdac82a-1b18-5e58-b042-8cf6403cb005
+version: 1.0.0
+columns:
+- column_name: publication_year
+  type: INTEGER
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: citing_topic
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: cited_topic
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: edge_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+metrics:
+- metric_name: citations
+  verbose_name: In-cohort citations
+  expression: SUM(edge_count)
+sql: SELECT e.citing_year AS publication_year, a.display_name AS citing_topic, b.display_name AS cited_topic,
+  e.edge_count FROM iceberg.gold.topic_citation_edges AS e JOIN iceberg.silver.topics AS a ON e.citing_topic_id
+  = a.topic_id JOIN iceberg.silver.topics AS b ON e.cited_topic_id = b.topic_id

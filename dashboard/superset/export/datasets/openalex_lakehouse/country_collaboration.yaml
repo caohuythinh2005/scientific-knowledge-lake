@@ -1,0 +1,35 @@
+table_name: country_collaboration
+schema: gold
+filter_select_enabled: true
+database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
+uuid: e09b0e6b-6b3e-5c1e-aaa4-84f013cb1155
+version: 1.0.0
+columns:
+- column_name: publication_year
+  type: INTEGER
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: country_code_a
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: country_code_b
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: collaboration_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+metrics:
+- metric_name: collaborations
+  verbose_name: Shared works
+  expression: SUM(collaboration_count)

@@ -1,0 +1,22 @@
+slice_name: Publication output by source
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - publications
+  query_mode: aggregate
+  groupby:
+  - display_name
+  page_length: 10
+  order_desc: true
+  orderby:
+  - - publications
+    - false
+  allow_render_html: false
+  include_search: true
+dataset_uuid: 41eaf683-99dc-5756-b85a-7138530d8383
+uuid: e1c188ed-0d53-5ce0-a254-7643b9584817
+version: 1.0.0

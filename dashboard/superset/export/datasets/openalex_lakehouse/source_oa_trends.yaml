@@ -1,0 +1,45 @@
+table_name: source_oa_trends
+schema: gold
+filter_select_enabled: true
+database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
+uuid: 41eaf683-99dc-5756-b85a-7138530d8383
+version: 1.0.0
+columns:
+- column_name: publication_year
+  type: INTEGER
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: display_name
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: oa_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: known_oa_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: publication_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+metrics:
+- metric_name: oa_share
+  verbose_name: Open-access share
+  expression: CAST(SUM(oa_count) AS DOUBLE) / NULLIF(SUM(known_oa_count), 0)
+  d3format: .1%
+- metric_name: publications
+  verbose_name: Publications
+  expression: SUM(publication_count)

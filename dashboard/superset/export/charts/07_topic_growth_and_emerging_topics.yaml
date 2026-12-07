@@ -1,0 +1,25 @@
+slice_name: Topic growth and emerging topics
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - topic_growth
+  - publications
+  query_mode: aggregate
+  groupby:
+  - publication_year
+  - display_name
+  - is_emerging
+  page_length: 10
+  order_desc: true
+  orderby:
+  - - topic_growth
+    - false
+  allow_render_html: false
+  include_search: true
+dataset_uuid: 4bb773d7-3842-5b3c-ba76-5d30223807ec
+uuid: 5d149d09-83a9-5042-9e71-e54943486e48
+version: 1.0.0

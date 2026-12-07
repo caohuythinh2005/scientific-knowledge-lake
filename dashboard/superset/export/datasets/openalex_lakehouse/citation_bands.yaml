@@ -1,0 +1,32 @@
+table_name: citation_bands
+schema: gold
+filter_select_enabled: true
+database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
+uuid: b229d5ef-ae9e-5bb1-8133-f0dae65cac2a
+version: 1.0.0
+columns:
+- column_name: publication_year
+  type: INTEGER
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: citation_band
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: publication_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+metrics:
+- metric_name: publications
+  verbose_name: Publications
+  expression: SUM(publication_count)
+sql: SELECT publication_year, CASE citation_band WHEN -1 THEN 'Unknown' WHEN 0 THEN '0' WHEN 1 THEN
+  '1–9' WHEN 2 THEN '10–49' WHEN 3 THEN '50–99' ELSE '100+' END AS citation_band, publication_count
+  FROM iceberg.gold.citation_distribution

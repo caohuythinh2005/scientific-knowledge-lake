@@ -1,0 +1,22 @@
+slice_name: Publications by year and topic
+viz_type: echarts_timeseries_bar
+params:
+  viz_type: echarts_timeseries_bar
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - publications
+  x_axis: publication_year
+  groupby:
+  - display_name
+  order_desc: false
+  show_legend: true
+  x_axis_sort: name_a_to_z
+  x_axis_sort_asc: true
+  y_axis_format: ',d'
+  stack: Stack
+  series_limit: 10
+dataset_uuid: ad428d8c-7184-532c-8093-9a60198a550c
+uuid: 51955a4f-3b7d-5d44-86f3-eff13555d6d0
+version: 1.0.0

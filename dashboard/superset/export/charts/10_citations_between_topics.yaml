@@ -1,0 +1,23 @@
+slice_name: Citations between topics
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - citations
+  query_mode: aggregate
+  groupby:
+  - citing_topic
+  - cited_topic
+  page_length: 10
+  order_desc: true
+  orderby:
+  - - citations
+    - false
+  allow_render_html: false
+  include_search: true
+dataset_uuid: 7fdac82a-1b18-5e58-b042-8cf6403cb005
+uuid: a8b6dd80-d51b-5a06-ac8d-b8bd9bb0e2ec
+version: 1.0.0

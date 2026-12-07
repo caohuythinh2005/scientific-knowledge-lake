@@ -1,0 +1,351 @@
+"""Run Spark join, skew, scale, partitioning, and executor-recovery experiments."""
+
+from contextlib import nullcontext
+from time import perf_counter
+from typing import Any
+
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as sf
+
+from skl.analytics.research_metrics import INSTITUTIONAL_INPUTS, institution_join, work_institutions
+from skl.benchmarks.fault import ExecutorFault
+from skl.config import Settings
+from skl.ingestion.openalex_downloader import LockedSubset
+from skl.utils.artifacts import Artifacts
+from skl.utils.spark_metrics import measured_session
+from skl.utils.tables import identifier, pin_tables, read_pinned
+
+VARIANTS = {
+    "join_strategy": ("sort_merge", "broadcast", "repartition"),
+    "scale_out": ("sort_merge",),
+    "skew_mitigation": ("sort_merge", "aqe", "salted"),
+    "partitioning": ("year", "year_bucket"),
+    "fault_tolerance": ("baseline", "executor_loss"),
+}
+
+
+def _inputs(inputs: dict[str, DataFrame]) -> tuple[DataFrame, DataFrame, DataFrame]:
+    return (
+        inputs["works"].select("work_id", "publication_year", "cited_by_count"),
+        work_institutions(inputs),
+        inputs["institutions"].select("institution_id", "country_code"),
+    )
+
+
+def _join(inputs: dict[str, DataFrame], variant: str, partitions: int) -> DataFrame:
+    works, links, institutions = _inputs(inputs)
+    if variant == "broadcast":
+        return institution_join(
+            works.hint("merge"), links.hint("merge"), sf.broadcast(institutions)
+        )
+    if variant == "repartition":
+        attributed = links.repartition(partitions, "work_id").join(
+            works.repartition(partitions, "work_id"),
+            "work_id",
+        )
+        return attributed.repartition(partitions, "institution_id").join(
+            institutions.repartition(partitions, "institution_id"),
+            "institution_id",
+        )
+    if variant == "salted":
+        salts = sf.sequence(sf.lit(0), sf.lit(15))
+        expanded = institutions.withColumn("salt", sf.explode(salts))
+        attributed = links.join(works, "work_id").withColumn(
+            "salt",
+            sf.pmod(sf.xxhash64("work_id"), sf.lit(16)).cast("int"),
+        )
+        return attributed.join(expanded, ["institution_id", "salt"]).drop("salt")
+    return institution_join(works, links, institutions)
+
+
+def _result(joined: DataFrame) -> DataFrame:
+    grouped = joined.groupBy("publication_year", "country_code").agg(
+        sf.count("*").alias("attributed_works"),
+        sf.sum("cited_by_count").alias("citation_count"),
+    )
+    return grouped.agg(
+        sf.count("*").alias("output_rows"),
+        sf.coalesce(sf.sum("attributed_works"), sf.lit(0)).alias("joined_rows"),
+        sf.sum(
+            sf.xxhash64(
+                "publication_year",
+                "country_code",
+                "attributed_works",
+                "citation_count",
+            ).cast("decimal(38,0)")
+        )
+        .cast("string")
+        .alias("checksum"),
+    )
+
+
+def _skew_profile(
+    spark: SparkSession,
+    prefix: str,
+    dataset_id: str,
+    evidence: Artifacts,
+    inputs: dict[str, DataFrame],
+    snapshots: dict[str, int],
+) -> None:
+    snapshots.update(pin_tables(spark, prefix, ("work_topics",), dataset_id))
+    topics = read_pinned(spark, prefix, {"work_topics": snapshots["work_topics"]})["work_topics"]
+    sources = {
+        "author_id": inputs["work_authorships"].select("work_id", "author_id").distinct(),
+        "institution_id": work_institutions(inputs),
+        "topic_id": topics,
+        "publication_year": inputs["works"],
+    }
+    for key, frame in sources.items():
+        groups = frame.where(sf.col(key).isNotNull()).groupBy(key).count()
+        profile = groups.agg(
+            sf.count("*").alias("distinct_keys"),
+            sf.sum("count").alias("rows"),
+            sf.max("count").alias("max_rows_per_key"),
+            sf.percentile_approx("count", [0.5, 0.95, 0.99]).alias("key_frequency_percentiles"),
+        ).first()
+        heavy = groups.orderBy(sf.desc("count"), sf.asc(key)).limit(20).collect()
+        evidence.write_json(
+            f"skew_{key}.json",
+            {
+                "distribution": profile.asDict() if profile is not None else {},
+                "top_keys": [row.asDict() for row in heavy],
+            },
+        )
+
+
+def _layout(
+    spark: SparkSession,
+    settings: Settings,
+    work: DataFrame,
+    layout: str,
+    run_id: str,
+    year: int,
+    evidence: Artifacts,
+) -> tuple[str, DataFrame]:
+    namespace = f"{settings.iceberg_catalog_name}.bench"
+    spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {namespace}")
+    name = identifier(f"works_{layout}_{run_id.replace('-', '_')}")
+    table = f"{namespace}.{name}"
+    writer = (
+        work.writeTo(table)
+        .using("iceberg")
+        .tableProperty(
+            "write.target-file-size-bytes",
+            "134217728",
+        )
+    )
+    if layout == "year_bucket":
+        writer.partitionedBy(sf.col("publication_year"), sf.bucket(32, "work_id")).createOrReplace()
+    else:
+        writer.partitionedBy(sf.col("publication_year")).createOrReplace()
+    files = spark.table(f"{table}.files").where(sf.col("content") == 0)
+    statistics = files.agg(
+        sf.count("*").alias("data_files"),
+        sf.sum("file_size_in_bytes").alias("data_file_bytes"),
+        sf.count(sf.when(sf.col("file_size_in_bytes") < 32 * 1024**2, 1)).alias("small_files"),
+        sf.count(sf.when(sf.col("partition.publication_year") == year, 1)).alias("year_data_files"),
+        sf.sum(
+            sf.when(
+                sf.col("partition.publication_year") == year,
+                sf.col("file_size_in_bytes"),
+            )
+        ).alias("year_data_file_bytes"),
+    ).first()
+    assert statistics is not None
+    file_stats = statistics.asDict()
+    file_stats["file_pruning_fraction"] = (
+        1 - file_stats["year_data_files"] / file_stats["data_files"]
+        if file_stats["data_files"]
+        else None
+    )
+    snapshot = (
+        spark.table(f"{table}.history")
+        .orderBy(
+            sf.desc("made_current_at"),
+        )
+        .select("snapshot_id")
+        .first()
+    )
+    assert snapshot is not None
+    file_stats["layout_snapshot_id"] = snapshot.snapshot_id
+    evidence.write_json("layout_files.json", file_stats)
+    frame = spark.read.option("snapshot-id", str(snapshot.snapshot_id)).table(table)
+    return name, frame.where(sf.col("publication_year") == year)
+
+
+def _trino_probe(
+    settings: Settings,
+    table: str,
+    year: int,
+    repetitions: int,
+    evidence: Artifacts,
+) -> None:
+    from trino.dbapi import connect
+
+    catalog = identifier(settings.trino_catalog)
+    sql = f"""
+        SELECT publication_year, count(*) AS publication_count,
+            sum(cited_by_count) AS citation_count
+        FROM {catalog}.bench.{table}
+        WHERE publication_year = {year}
+        GROUP BY publication_year
+    """
+    result = []
+    with (
+        connect(
+            host=settings.trino_host,
+            port=settings.trino_port,
+            user=settings.trino_user,
+            catalog=catalog,
+            schema="bench",
+            request_timeout=120,
+        ) as connection,
+        connection.cursor() as cursor,
+    ):
+        for _ in range(repetitions):
+            start = perf_counter()
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+            result.append(
+                {
+                    "runtime_seconds": perf_counter() - start,
+                    "rows": rows,
+                    "query_id": cursor.query_id,
+                    "stats": cursor.stats,
+                }
+            )
+        cursor.execute(f"EXPLAIN ANALYZE {sql}")
+        evidence.write("trino.plan.txt", "\n".join(row[0] for row in cursor).encode())
+    evidence.write_json("trino.json", result)
+
+
+def run_benchmark(
+    settings: Settings,
+    subset: LockedSubset,
+    run_id: str,
+    suite: str,
+    variant: str,
+    namespace: str,
+    partitions: int,
+    year: int,
+    baseline_id: str | None = None,
+    trino_repetitions: int = 0,
+) -> None:
+    """Run a single independently reproducible experiment and publish its evidence."""
+    if variant not in VARIANTS.get(suite, ()):
+        raise ValueError(f"Unsupported benchmark case: {suite}/{variant}")
+    if partitions < 2 or not 1000 <= year <= 9999 or trino_repetitions < 0:
+        raise ValueError("Invalid benchmark partitions, filter year, or repetition count")
+    if variant == "executor_loss" and baseline_id is None:
+        raise ValueError("Executor-loss runs require a matching baseline run ID")
+    if trino_repetitions and suite != "partitioning":
+        raise ValueError("The Trino probe requires the partitioning experiment")
+    prefix = f"{settings.iceberg_catalog_name}.{identifier(namespace)}"
+    evidence = Artifacts(settings, run_id)
+    evidence.start()
+    evidence.write_json("subset.json", subset.model_dump(mode="json"))
+    metadata = {
+        "dataset_id": subset.dataset_id,
+        "compressed_bytes": subset.total_bytes,
+        "suite": suite,
+        "variant": variant,
+        "silver_namespace": namespace,
+        "partitions": partitions,
+        "year": year,
+        "baseline_id": baseline_id,
+        "trino_repetitions": trino_repetitions,
+    }
+    config = {
+        "spark.dynamicAllocation.enabled": "false",
+        "spark.sql.adaptive.enabled": str(variant == "aqe").lower(),
+        "spark.sql.adaptive.skewJoin.enabled": str(variant == "aqe").lower(),
+        "spark.sql.adaptive.coalescePartitions.enabled": "false",
+        "spark.sql.autoBroadcastJoinThreshold": "-1",
+        "spark.sql.adaptive.autoBroadcastJoinThreshold": "-1",
+        "spark.sql.join.preferSortMergeJoin": "true",
+        "spark.sql.shuffle.partitions": str(partitions),
+        "spark.speculation": "false",
+    }
+    fault = None
+    layout_table = None
+    benchmark_result: dict[str, Any] = {}
+    with measured_session(settings, run_id, evidence, config) as spark:
+        snapshots = pin_tables(spark, prefix, INSTITUTIONAL_INPUTS, subset.dataset_id)
+        inputs = read_pinned(spark, prefix, snapshots)
+        if suite == "skew_mitigation":
+            _skew_profile(spark, prefix, subset.dataset_id, evidence, inputs, snapshots)
+        evidence.write_json("metadata.json", {**metadata, "snapshot_ids": snapshots})
+        if suite == "partitioning":
+            layout_table, selected = _layout(
+                spark, settings, inputs["works"], variant, run_id, year, evidence
+            )
+            inputs["works"] = selected
+
+        baseline_result = None
+        if baseline_id:
+            baseline = Artifacts(settings, baseline_id)
+            baseline_metadata = baseline.read_json("metadata.json")
+            baseline_spark = baseline.read_json("spark.json")
+            current_spark = evidence.read_json("spark.json")
+            if (
+                baseline_metadata["suite"] != "fault_tolerance"
+                or baseline_metadata["variant"] != "baseline"
+                or any(
+                    baseline_metadata[key] != metadata[key]
+                    for key in ("dataset_id", "silver_namespace", "partitions")
+                )
+                or baseline_metadata["snapshot_ids"] != snapshots
+                or any(
+                    baseline_spark[key] != current_spark[key]
+                    for key in ("version", "master", "configuration")
+                )
+            ):
+                raise ValueError(
+                    "Fault baseline needs identical inputs and Spark resource settings"
+                )
+            baseline_result = baseline.read_json("result.json")
+        frame = _result(_join(inputs, variant, partitions))
+        evidence.plan("initial.plan.txt", frame)
+        spark.sparkContext.setJobGroup("benchmark", f"{suite}/{variant}")
+        if variant == "executor_loss":
+            fault = ExecutorFault(spark, settings)
+        with fault if fault else nullcontext():
+            start = perf_counter()
+            row = frame.collect()[0]
+            runtime = perf_counter() - start
+        spark.sparkContext.setLocalProperty("spark.jobGroup.id", "")
+        assert row is not None
+        benchmark_result = {
+            **row.asDict(),
+            "runtime_seconds": runtime,
+            "joined_rows_per_second": row.joined_rows / runtime,
+        }
+        if baseline_result is not None:
+            benchmark_result["baseline_match"] = all(
+                benchmark_result[key] == baseline_result[key]
+                for key in ("output_rows", "joined_rows", "checksum")
+            )
+            benchmark_result["runtime_delta_seconds"] = runtime - baseline_result["runtime_seconds"]
+        evidence.plan("final.plan.txt", frame)
+        if fault:
+            evidence.write_json("fault.json", fault.result)
+    if fault:
+        metrics = evidence.read_json("metrics.json")
+        removal = next(
+            (
+                entry
+                for entry in metrics["removed_executors"]
+                if entry["executor_id"] == fault.result["executor_id"]
+            ),
+            None,
+        )
+        if removal is not None:
+            benchmark_result["fault_detection_ms"] = (
+                removal["time_ms"] - fault.result["delete_requested_unix_ms"]
+            )
+        if not benchmark_result["baseline_match"] or removal is None:
+            evidence.write_json("failed_result.json", benchmark_result)
+            raise RuntimeError("Fault run failed to confirm executor loss and output consistency")
+    if layout_table and trino_repetitions:
+        _trino_probe(settings, layout_table, year, trino_repetitions, evidence)
+    evidence.write_json("result.json", benchmark_result)

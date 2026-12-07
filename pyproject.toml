@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scientific-knowledge-lake"
+version = "0.1.0"
+description = "Large-scale distributed scholarly analytics platform built on OpenAlex, Apache Iceberg, Apache Spark, Trino, and Kubernetes."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "boto3>=1.36.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "pyspark==3.5.10",
+    "requests>=2.31.0",
+    "structlog>=24.1.0",
+    "typer>=0.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.10.0",
+    "pytest>=8.2.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.0",
+    "types-requests>=2.31.0",
+]
+experiments = [
+    "matplotlib>=3.8.0",
+    "pandas>=2.2.0",
+    "pyarrow>=16.0.0",
+]
+cluster = [
+    "trino>=0.328.0",
+    "kubernetes>=31.0.0",
+]
+
+[project.scripts]
+skl = "skl.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

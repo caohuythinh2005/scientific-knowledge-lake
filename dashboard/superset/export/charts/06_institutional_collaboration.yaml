@@ -1,0 +1,23 @@
+slice_name: Institutional collaboration
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - collaborations
+  query_mode: aggregate
+  groupby:
+  - institution_a
+  - institution_b
+  page_length: 10
+  order_desc: true
+  orderby:
+  - - collaborations
+    - false
+  allow_render_html: false
+  include_search: true
+dataset_uuid: 1682a2e6-fc10-5204-91f2-328e0c1532e7
+uuid: dbb9a4f6-92d0-567a-b5e0-e401d677ecd1
+version: 1.0.0

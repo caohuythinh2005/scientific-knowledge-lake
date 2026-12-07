@@ -1,0 +1,119 @@
+name: skl-lab
+
+services:
+  minio:
+    image: skl/minio:dev
+    command: [server, /data]
+    environment:
+      MINIO_ROOT_USER: ${SKL_S3_ACCESS_KEY:?Run make lab to create lab credentials}
+      MINIO_ROOT_PASSWORD: ${SKL_S3_SECRET_KEY:?Run make lab to create lab credentials}
+      GOMEMLIMIT: 180MiB
+      GOMAXPROCS: "2"
+    user: "0:0"
+    volumes:
+      - bronze-and-warehouse:/data
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:19000:9000"
+
+  buckets:
+    image: skl/minio:dev
+    restart: "no"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until mc alias set lab http://minio:9000 "$$SKL_S3_ACCESS_KEY" "$$SKL_S3_SECRET_KEY" >/dev/null 2>&1; do sleep 2; done
+        mc mb --with-lock --ignore-existing lab/openalex-raw
+        mc mb --ignore-existing lab/openalex-lakehouse
+    environment:
+      SKL_S3_ACCESS_KEY: ${SKL_S3_ACCESS_KEY}
+      SKL_S3_SECRET_KEY: ${SKL_S3_SECRET_KEY}
+      MC_CONFIG_DIR: /tmp/mc
+    depends_on:
+      - minio
+    mem_limit: 128m
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: iceberg
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - metadata:/var/lib/postgresql/data
+      - ../k8s/iceberg-catalog/config/01-superset.sql:/docker-entrypoint-initdb.d/01-superset.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d iceberg"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+
+  iceberg:
+    image: tabulario/iceberg-rest:1.6.0
+    environment:
+      CATALOG_URI: jdbc:postgresql://postgres:5432/iceberg
+      CATALOG_JDBC_USER: ${POSTGRES_USER}
+      CATALOG_JDBC_PASSWORD: ${POSTGRES_PASSWORD}
+      CATALOG_WAREHOUSE: s3://openalex-lakehouse/warehouse
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${SKL_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${SKL_S3_SECRET_KEY}
+      JAVA_TOOL_OPTIONS: >-
+        -Xmx192m -XX:ActiveProcessorCount=2
+        -Dlog4j.configurationFile=/etc/skl/log4j2.xml
+        -Dlog4j.configuration=file:/etc/skl/log4j.properties
+        -Dorg.slf4j.simpleLogger.defaultLogLevel=warn
+    volumes:
+      - ../k8s/iceberg-catalog/config:/etc/skl:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      buckets:
+        condition: service_completed_successfully
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:18181:8181"
+
+  trino:
+    image: trinodb/trino:476
+    environment:
+      SKL_S3_ACCESS_KEY: ${SKL_S3_ACCESS_KEY}
+      SKL_S3_SECRET_KEY: ${SKL_S3_SECRET_KEY}
+    volumes:
+      - ./config/trino.properties:/etc/trino/config.properties:ro
+      - ./config/trino.jvm:/etc/trino/jvm.config:ro
+      - ./config/iceberg.properties:/etc/trino/catalog/iceberg.properties:ro
+    depends_on:
+      - iceberg
+    mem_limit: 1536m
+    ports:
+      - "127.0.0.1:18080:8080"
+
+  superset:
+    image: skl/superset:dev
+    command: ["/bin/sh", "-ec", "/app/skl/start-local.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 600m
+    ports:
+      - "127.0.0.1:18088:8088"
+
+networks:
+  default:
+    name: skl-lab
+    external: true
+
+volumes:
+  bronze-and-warehouse:
+  metadata:

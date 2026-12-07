@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: spark-executor
+      image: replaced-by-spark
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                skl-role: spark-executor
+            topologyKey: kubernetes.io/hostname

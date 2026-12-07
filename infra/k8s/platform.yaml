@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: skl-platform
+data:
+  SKL_S3_ENDPOINT: http://minio.skl-platform.svc.cluster.local:9000
+  SKL_S3_REGION: us-east-1
+  SKL_S3_BUCKET_RAW: openalex-raw
+  SKL_S3_BUCKET_LAKEHOUSE: openalex-lakehouse
+  SKL_ICEBERG_CATALOG_URI: http://iceberg-rest.skl-platform.svc.cluster.local:8181
+  SKL_ICEBERG_WAREHOUSE: s3://openalex-lakehouse/warehouse
+  SKL_SPARK_MASTER: k8s://https://kubernetes.default.svc
+  SKL_KUBERNETES_NAMESPACE: skl-platform
+  SKL_EVIDENCE_URI: s3://openalex-lakehouse/evidence
+  SKL_TRINO_HOST: trino.skl-platform.svc.cluster.local

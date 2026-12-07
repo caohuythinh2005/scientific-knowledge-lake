@@ -1,0 +1,22 @@
+slice_name: Research output by country
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - publications
+  query_mode: aggregate
+  groupby:
+  - country_code
+  page_length: 10
+  order_desc: true
+  orderby:
+  - - publications
+    - false
+  allow_render_html: false
+  include_search: true
+dataset_uuid: 8bc06810-db1f-583d-b3ae-1c8cca8f58aa
+uuid: 6a543323-ac27-5550-9521-eee192890cc8
+version: 1.0.0

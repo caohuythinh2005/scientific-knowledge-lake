@@ -1,0 +1,23 @@
+slice_name: Research output by institution
+viz_type: table
+params:
+  viz_type: table
+  adhoc_filters: []
+  time_range: No filter
+  row_limit: 100
+  metrics:
+  - publications
+  query_mode: aggregate
+  groupby:
+  - display_name
+  - country_code
+  page_length: 10
+  order_desc: true
+  orderby:
+  - - publications
+    - false
+  allow_render_html: false
+  include_search: true
+dataset_uuid: c419aa2b-bfa8-57ae-881a-91c49fa66283
+uuid: 6740f134-34e0-5a7b-920e-c61c9e991277
+version: 1.0.0

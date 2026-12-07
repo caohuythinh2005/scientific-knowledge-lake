@@ -1,0 +1,48 @@
+# System Changelog (Living Documentation Sync Log)
+
+> **Rule:** Every code, infrastructure, schema, or experiment change that alters system behavior must append a concise dated entry here and update the relevant `docs/system/*.md` file(s).
+
+---
+
+## 2026-12-07 — Pre-Deploy Readiness Check (`make cloud-check`), GKE GAR IAM Binding & Auto-Retry Push Loop
+- Added `scripts/cloud.sh check` (`make cloud-check`) and `--verify-only` in `providers/{gcp,aws}/push.sh` to validate `output/images.env`, remote registry digests, Kubernetes API reachability, ≥3 Ready nodes, and default StorageClass in one command.
+- Updated both `scripts/providers/gcp/push.sh` and `scripts/providers/gcp/up.sh` to idempotently bind `roles/artifactregistry.reader` on the `skl` repository to the GKE node service account (works regardless of whether `push` runs before or after `up`), and improved `skl_wait_platform_ready` in `scripts/lib/common.sh` to dump pod status & warning events on rollout failure.
+- Added `skl_push_images_with_retry` to `scripts/lib/common.sh` and wired it into both `scripts/providers/gcp/push.sh` and `scripts/providers/aws/push.sh` (`--max-retries`, default `0` = retry each image until pushed; `--retry-delay`, default `5s`).
+- Updated `scripts/providers/gcp/cli.sh` to always link and report `docker-credential-gcloud` alongside `gcloud` and `gke-gcloud-auth-plugin`.
+
+## 2026-12-07 — Verified Free Trial Quota Sizing (`--trial` → `3 × n2-standard-4` + `pd-standard`)
+- Audited live GCP Free Trial project quotas (`CPUS_ALL_REGIONS=12`, `N2_CPUS=32`, `E2_CPUS=8`, `IN_USE_ADDRESSES=4`, `SSD_TOTAL_GB=250`, `DISKS_TOTAL_GB=2048`, `PREEMPTIBLE_CPUS=0`).
+- Updated `scripts/providers/gcp/up.sh --trial` to provision `3 × n2-standard-4` (12 vCPU / 48 GiB RAM) with `pd-standard` boot disks and automatically switch GKE's default StorageClass to `standard` (`pd-standard`) — avoiding the 250 GB `SSD_TOTAL_GB` limit, fitting 4-executor Spark scale-out alongside Trino, and lowering paused PVC cost to `~$0.35/day`.
+- Synced `docs/system/infrastructure-k8s.md` and `docs/system/cloud-cost-estimation.md`.
+
+## 2026-12-07 — Cloud Provider Plugin Architecture (`scripts/providers/`) & Cloud-Agnostic Core Refactor
+- **Plugin Interface (`scripts/providers/INTERFACE.md`):**
+  - Replaced duplicated `scripts/gcp/` and `scripts/aws/` scripts with modular 5-file provider plugins under `scripts/providers/gcp/` and `scripts/providers/aws/` (`cli.sh`, `push.sh`, `up.sh`, `scale.sh`, `down.sh`).
+  - Added `scripts/lib/common.sh` for shared logging, `output/images.env` read/write, random K8s secret generation, and `skl-platform` rollout waits.
+  - Upgraded `scripts/cloud.sh` to auto-discover plugins under `scripts/providers/` and dispatch `deploy` directly to the unified cloud-agnostic `scripts/kubernetes/deploy.sh --auto-secrets --wait`.
+  - Slimmed `scripts/dev/setup.sh` and `scripts/dev/reset.sh` to delegate provider CLI install/uninstall/status to `scripts/providers/*/cli.sh`.
+  - Standardized all 5 `experiments/*/run.sh` harnesses and `scripts/kubernetes/verify_cluster.sh` to source `scripts/lib/common.sh` (`skl_load_images_env`), removing all provider-specific references outside `scripts/providers/`.
+  - Updated `Makefile` to expose a single clean `make cloud-{push,up,deploy,pause,resume,status,down}` interface (`CLOUD ?= gcp`) and updated `tests/unit/test_submit.py` to test cloud-neutral & Artifact Registry image URIs.
+
+## 2026-12-07 — Unified Cloud Facade (`scripts/cloud.sh`), Pause/Resume Scaling & 3-Week Cost Plan
+- **Unified Cloud Interface:**
+  - Added `scripts/cloud.sh` and `make cloud-{push,up,deploy,pause,resume,status,down}` (`CLOUD=gcp|aws`, default `gcp`) as a thin cloud-agnostic facade over `scripts/gcp/` and `scripts/aws/`.
+  - Standardized `output/images.env` as the single handoff contract written by both `push_gar.sh` and `push_ecr.sh` and consumed first by `verify_cluster.sh`, `experiments/fault_tolerance/run.sh`, and `deploy_gke.sh`.
+- **Pause / Resume Node Scaling:**
+  - Added `scripts/gcp/gke_scale.sh` (`make gcp-pause` / `make gcp-resume`) and `scripts/aws/eks_scale.sh` to scale worker nodes `0 ↔ N` while retaining MinIO & Postgres PVCs (~$0.86/day on GKE).
+- **Cost Analysis Update:**
+  - Added 3-week (21-day) operating cost scenarios (ephemeral vs. 24/7 vs. pause/resume) to `docs/system/cloud-cost-estimation.md`.
+
+## 2026-12-07 — Google Cloud (GKE + Artifact Registry) Migration & Living System Docs
+- **Cloud Migration (GCP Primary, AWS Preserved):**
+  - Added `scripts/gcp/push_gar.sh`, `scripts/gcp/gke_up.sh` (with `--trial` 8-vCPU `e2-highmem-2` preset and `--spot`), `scripts/gcp/deploy_gke.sh`, and `scripts/gcp/gke_down.sh`.
+  - Added `make gcp-push`, `make gcp-up`, `make gcp-deploy`, `make gcp-down` targets in `Makefile`.
+  - Updated `scripts/dev/setup.sh` and `scripts/dev/reset.sh` to install/uninstall Google Cloud CLI (`gcloud` + `gke-gcloud-auth-plugin`) by default (`--cloud gcp|aws|all`).
+  - Updated `scripts/kubernetes/verify_cluster.sh`, `experiments/fault_tolerance/run.sh`, and `docs/team-workflow.md` to auto-load `output/gcp/images.env` before falling back to `output/aws/images.env`.
+- **Living System Context (`docs/system/`):**
+  - Created `docs/system/` (`INDEX.md`, `architecture-flow.md`, `codebase-map.md`, `infrastructure-k8s.md`, `data-and-experiments.md`, `cloud-cost-estimation.md`, `changelog.md`) as the fast-read agent knowledge base and GCP/AWS pricing reference.
+  - Added mandatory living-documentation sync rules to `AGENTS.md` and linked `docs/system/` from `README.md`.
+
+## 2026-12-06 — Initial AWS EKS Lifecycle, Cluster Verification & Fault Tolerance Harness
+- Added `scripts/aws/` (`push_ecr.sh`, `eks_up.sh`, `deploy_eks.sh`, `eks_down.sh`), `infra/aws/storageclass-gp3.yaml`, `scripts/kubernetes/verify_cluster.sh`, `experiments/fault_tolerance/run.sh`, and `docs/team-workflow.md`.
+- Core Kubernetes manifests (`infra/k8s/`), Spark/Iceberg ETL & analytics (`src/skl/`), SQL DDLs/queries (`sql/`), locked 39.18 GB OpenAlex manifest (`configs/subset.lock.json`), local synthetic lab (`scripts/lab/`), and Superset dashboard assets established.

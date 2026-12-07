@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "source_prefix": "data/jsonl",
+  "seed": "skl-openalex-v1",
+  "target_bytes": 500000000,
+  "min_bytes": 400000000,
+  "max_bytes": 600000000,
+  "entity_weights": {
+    "works": 85,
+    "authors": 12,
+    "institutions": 1,
+    "topics": 1,
+    "sources": 1
+  }
+}

@@ -1,0 +1,6 @@
+<Configuration status="WARN">
+  <Appenders><Console name="stderr" target="SYSTEM_ERR">
+    <PatternLayout pattern="%d %-5p %c - %m%n"/>
+  </Console></Appenders>
+  <Loggers><Root level="warn"><AppenderRef ref="stderr"/></Root></Loggers>
+</Configuration>

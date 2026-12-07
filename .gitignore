@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+kubeconfig*
+
+# Data & Local Artifacts
+data/
+raw/
+warehouse/
+metastore_db/
+derby.log
+spark-warehouse/
+*.parquet
+*.jsonl.gz
+*.gz
+
+# Experiment raw outputs (commit curated summaries/plots only)
+experiments/**/tmp/
+experiments/**/raw_logs/
+
+# Notebooks & IDE
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+
+# Local Kubernetes credentials and run artifacts
+infra/k8s/platform-secrets.local.yaml
+output/
+key/

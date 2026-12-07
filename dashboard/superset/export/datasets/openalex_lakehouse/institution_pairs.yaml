@@ -1,0 +1,39 @@
+table_name: institution_pairs
+schema: gold
+filter_select_enabled: true
+database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
+uuid: 1682a2e6-fc10-5204-91f2-328e0c1532e7
+version: 1.0.0
+columns:
+- column_name: publication_year
+  type: INTEGER
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: institution_a
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: institution_b
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+- column_name: collaboration_count
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+metrics:
+- metric_name: collaborations
+  verbose_name: Shared works
+  expression: SUM(collaboration_count)
+sql: SELECT e.publication_year, a.display_name AS institution_a, b.display_name AS institution_b,
+  e.collaboration_count FROM iceberg.gold.institution_collaboration AS e JOIN iceberg.silver.institutions
+  AS a ON e.institution_id_a = a.institution_id JOIN iceberg.silver.institutions AS b ON e.institution_id_b
+  = b.institution_id
