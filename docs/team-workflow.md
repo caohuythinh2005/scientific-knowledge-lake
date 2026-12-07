@@ -39,6 +39,11 @@ Grant or revoke shared GCP cluster access for teammates via their Gmail (no Bill
 ./scripts/cloud.sh access grant member2@gmail.com member3@gmail.com
 ./scripts/cloud.sh access list
 ```
+Teammates connect in two commands (no GCP billing account or credit card required):
+```bash
+./scripts/dev/setup.sh --user
+./scripts/cloud.sh join --project <GCP_PROJECT_ID>
+```
 
 Part 1 also runs full fault-tolerance trials via:
 ```bash

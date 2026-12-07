@@ -33,6 +33,7 @@ Actions:
   push    Build & push minio/spark/superset images; write output/images.env
   up      Provision the Kubernetes cluster via the active provider plugin
   check   Verify registry images, cluster nodes (>=3 Ready), and default StorageClass
+  join    Onboard a teammate to an existing shared cluster (login, kubeconfig, output/images.env)
   deploy  Deploy SKL Kubernetes workloads (100% cloud-agnostic via scripts/kubernetes/deploy.sh)
   pause   Scale worker nodes to 0 while preserving MinIO & Postgres PersistentVolumes
   resume  Scale worker nodes back up and wait for all platform workloads to become Ready
@@ -160,8 +161,12 @@ case "$ACTION" in
     [[ -x "$PROVIDER_DIR/access.sh" ]] || skl_die "$TAG" "Provider '${PROVIDER}' does not implement access.sh"
     exec "$PROVIDER_DIR/access.sh" "$@"
     ;;
+  join)
+    [[ -x "$PROVIDER_DIR/join.sh" ]] || skl_die "$TAG" "Provider '${PROVIDER}' does not implement join.sh"
+    exec "$PROVIDER_DIR/join.sh" "$@"
+    ;;
   down)   exec "$PROVIDER_DIR/down.sh" "$@" ;;
   *)
-    skl_die "$TAG" "Unknown action '${ACTION}' (expected: push, up, check, deploy, pause, resume, access, status, down)"
+    skl_die "$TAG" "Unknown action '${ACTION}' (expected: push, up, check, join, deploy, pause, resume, access, status, down)"
     ;;
 esac

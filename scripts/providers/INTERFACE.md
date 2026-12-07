@@ -21,6 +21,7 @@ Each `scripts/providers/<provider>/` directory implements five executable script
 | `scale.sh <pause\|resume> [options]` | `scripts/cloud.sh pause\|resume` | Scale worker nodes to `0` (`pause`, preserving PVCs and saving previous node count) or back up (`resume`, refreshing kubeconfig and calling `skl_wait_platform_ready`). Must support `--dry-run` and `-h/--help`. |
 | `down.sh [options]` | `scripts/cloud.sh down` | Delete namespace `skl-platform` first so CSI releases all PersistentVolumes, then delete the cluster (and optionally the container registry). Must support `--dry-run`, `-y/--yes`, and `-h/--help`. |
 | `access.sh <grant\|revoke\|list>` *(optional)* | `scripts/cloud.sh access` | Grant, revoke, or list least-privilege teammate IAM access (Kubernetes + container registry only; never Billing/Owner). |
+| `join.sh --project <ID>` *(optional)* | `scripts/cloud.sh join` | Onboard a teammate in one command: login, configure project/zone, fetch kubeconfig, and sync `output/images.env` to the latest registry tag. |
 
 > **Deployment (`scripts/cloud.sh deploy`) is NOT part of the provider plugin:** deploying `infra/k8s/` onto any Kubernetes cluster is 100% cloud-agnostic and handled centrally by `scripts/kubernetes/deploy.sh`.
 

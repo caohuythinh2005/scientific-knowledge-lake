@@ -164,17 +164,13 @@ if [[ "$ACTION" == "grant" ]]; then
   printf '=====================================================\n'
   cat <<EOF
 
-Send these onboarding commands to your teammate(s):
+Send these onboarding commands to your teammate(s) (no GCP billing or credit card required):
   ./scripts/dev/setup.sh --user
+  ./scripts/cloud.sh join --project ${GCP_PROJECT} --zone ${GCP_ZONE}
   source .venv/bin/activate
-  gcloud auth login
-  gcloud config set project ${GCP_PROJECT}
-  gcloud config set compute/region ${GCP_REGION}
-  gcloud config set compute/zone ${GCP_ZONE}
-  gcloud container clusters get-credentials ${GKE_CLUSTER_NAME} --zone ${GCP_ZONE}
-  make cloud-status
+  source output/images.env
 
-Also share output/images.env (and Superset credentials if needed) over private chat.
+Share Superset login credentials separately over private chat if they need the dashboard UI.
 EOF
   exit 0
 fi
