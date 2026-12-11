@@ -6,7 +6,11 @@ COHORTS="05gb:$dataset05:silver_05gb 20gb:$dataset20:silver_20gb 40gb:$dataset40
 ```
 
 Each `COHORTS` entry is `label:dataset_id:silver_namespace`. Every cohort runs at 1, 2 and 4
-executors. `experiments/summarize.py` warns when a run started fewer executors than requested.
+executors. Each Job first runs the query twice untimed (`WARMUP_RUNS=2`); otherwise start-up cost,
+which grows with the executor count, hides the speedup. `cold_runtime_seconds` keeps the first run.
+Small cohorts also need fewer partitions: about 32 (`SKL_SHUFFLE_PARTITIONS=32`) for 5 GB on four
+cores, against the default 200. Keep one value for the whole matrix.
+`experiments/summarize.py` warns when a run started fewer executors than requested.
 
 Resolve `configs/scale/05gb.json`, `configs/scale/20gb.json`, and the main recipe against the same
 upstream release. Ingest each lock and prepare a dedicated Silver namespace such as

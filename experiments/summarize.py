@@ -89,6 +89,8 @@ def compare(rows: list[dict[str, Any]]) -> None:
             tuple(sorted(row["snapshot_ids"].items())),
             row["year"] if row["suite"] == "partitioning" else None,
             row["partitions"],
+            row.get("warmup_runs", 0),
+            row.get("peer_sample"),
             row["executor_cores"],
             row["executor_heap"],
             row["executor_overhead"],

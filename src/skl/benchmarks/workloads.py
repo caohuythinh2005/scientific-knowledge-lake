@@ -20,6 +20,7 @@ VARIANTS = {
     "join_strategy": ("sort_merge", "broadcast", "repartition"),
     "scale_out": ("sort_merge",),
     "skew_mitigation": ("sort_merge", "aqe", "salted"),
+    "skew_peers": ("sort_merge", "aqe", "salted"),
     "partitioning": ("year", "year_bucket"),
     "fault_tolerance": ("baseline", "executor_loss"),
 }
@@ -59,6 +60,38 @@ def _join(
         )
         return attributed.join(expanded, ["institution_id", "salt"]).drop("salt")
     return institution_join(works, links, institutions)
+
+
+def _peer_join(
+    inputs: dict[str, DataFrame], variant: str, peer_sample: int, salt_buckets: int = 16
+) -> DataFrame:
+    """Compare every work with a sample of the works from the same institution.
+
+    Both sides carry the institution key, so the cost of a key grows with the square of its rows
+    and one dominant institution outweighs all others.
+    """
+    works, links, institutions = _inputs(inputs)
+    attributed = links.join(works, "work_id")
+    sample = sf.pmod(sf.xxhash64("work_id"), sf.lit(peer_sample)) == 0
+    peers = (
+        links.where(sample)
+        .join(works.where(sample), "work_id")
+        .select("institution_id", sf.col("cited_by_count").alias("peer_citations"))
+        .join(institutions, "institution_id")
+    )
+    key = ["institution_id"]
+    if variant == "salted":
+        # Seeded apart from the peer sample, whose hash is a multiple of peer_sample.
+        salt = sf.pmod(sf.xxhash64("work_id", sf.lit(7)), sf.lit(salt_buckets)).cast("int")
+        attributed = attributed.withColumn("salt", salt)
+        salts = sf.sequence(sf.lit(0), sf.lit(salt_buckets - 1))
+        peers = peers.withColumn("salt", sf.explode(salts))
+        key.append("salt")
+    return attributed.join(peers, key).select(
+        "publication_year",
+        "country_code",
+        (sf.col("cited_by_count") > sf.col("peer_citations")).cast("long").alias("cited_by_count"),
+    )
 
 
 def _result(joined: DataFrame) -> DataFrame:
@@ -237,6 +270,8 @@ def run_benchmark(
     skew_factor: float = 5.0,
     advisory_size: str = "64m",
     salt_buckets: int = 16,
+    warmup_runs: int = 0,
+    peer_sample: int = 64,
 ) -> None:
     """Run a single independently reproducible experiment and publish its evidence."""
     if variant not in VARIANTS.get(suite, ()):
@@ -249,6 +284,8 @@ def run_benchmark(
         raise ValueError("The Trino probe requires the partitioning experiment")
     if skew_factor <= 0 or salt_buckets < 2:
         raise ValueError("Skew mitigation needs a positive factor and at least two salt buckets")
+    if warmup_runs < 0 or peer_sample < 1:
+        raise ValueError("Warm-up runs cannot be negative and the peer sample must be positive")
     for size in (skew_threshold, advisory_size):
         if not re.fullmatch(r"[1-9][0-9]*[kmg]", size):
             raise ValueError(f"Expected a Spark size such as 512k or 64m: {size}")
@@ -266,9 +303,12 @@ def run_benchmark(
         "year": year,
         "baseline_id": baseline_id,
         "trino_repetitions": trino_repetitions,
+        "warmup_runs": warmup_runs,
     }
     if variant == "salted":
         metadata["salt_buckets"] = salt_buckets
+    if suite == "skew_peers":
+        metadata["peer_sample"] = peer_sample
     config = {
         "spark.dynamicAllocation.enabled": "false",
         "spark.sql.adaptive.enabled": str(variant == "aqe").lower(),
@@ -330,7 +370,21 @@ def run_benchmark(
                     "Fault baseline needs identical inputs and Spark resource settings"
                 )
             baseline_result = baseline.read_json("result.json")
-        frame = _result(_join(inputs, variant, partitions, salt_buckets))
+
+        def workload() -> DataFrame:
+            if suite == "skew_peers":
+                return _result(_peer_join(inputs, variant, peer_sample, salt_buckets))
+            return _result(_join(inputs, variant, partitions, salt_buckets))
+
+        # New executors spend their first run loading and compiling code. Repeat the query untimed
+        # in the same session; a new DataFrame each time keeps Spark from skipping shuffle stages.
+        spark.sparkContext.setJobGroup("warmup", f"{suite}/{variant}")
+        warmup_seconds = []
+        for _ in range(warmup_runs):
+            start = perf_counter()
+            workload().collect()
+            warmup_seconds.append(perf_counter() - start)
+        frame = workload()
         evidence.plan("initial.plan.txt", frame)
         spark.sparkContext.setJobGroup("benchmark", f"{suite}/{variant}")
         if variant == "executor_loss":
@@ -346,6 +400,9 @@ def run_benchmark(
             "runtime_seconds": runtime,
             "joined_rows_per_second": row.joined_rows / runtime,
         }
+        if warmup_seconds:
+            benchmark_result["warmup_runtime_seconds"] = warmup_seconds
+            benchmark_result["cold_runtime_seconds"] = warmup_seconds[0]
         if baseline_result is not None:
             benchmark_result["baseline_match"] = all(
                 benchmark_result[key] == baseline_result[key]

@@ -1,6 +1,7 @@
 # Join Strategy
 
-Run all three variants with one warm-up and three measured rounds. Repeat the command with the
+Run all three variants in three measured rounds. Each Job first runs the query twice untimed
+(`WARMUP_RUNS=2`), because new executors are slow until the JVM has compiled the code. Repeat the command with the
 same `PREFIX` to resume after a disconnect. `DRY_RUN=true` prints the Jobs only.
 
 ```bash

@@ -83,8 +83,14 @@ def _clean_records() -> Iterator[None]:
         record.unlink()
 
 
-def test_join_warms_up_then_rotates_variants(cluster: Path) -> None:
-    result = run(cluster, "join_strategy", DATASET, DRY_RUN="true", REPS="2")
+def test_jobs_warm_up_inside_the_session_by_default(cluster: Path) -> None:
+    result = run(cluster, "join_strategy", DATASET, DRY_RUN="true", REPS="1")
+    assert len(jobs(result.stdout)) == result.stdout.count("--warmup-runs 2") == 3
+    assert "pytest-w-" not in result.stdout
+
+
+def test_cold_join_discards_a_job_then_rotates_variants(cluster: Path) -> None:
+    result = run(cluster, "join_strategy", DATASET, DRY_RUN="true", REPS="2", WARMUP_RUNS="0")
     assert result.returncode == 0, result.stderr
     assert jobs(result.stdout) == [
         "pytest-w-sort-merge",
@@ -110,6 +116,15 @@ def test_skew_tuning_reaches_only_its_variant(cluster: Path) -> None:
             assert ("--salt-buckets 32" in line) == (" salted " in line)
 
 
+def test_peer_workload_selects_its_suite(cluster: Path) -> None:
+    result = run(
+        cluster, "skew_mitigation", DATASET, DRY_RUN="true", WORKLOAD="peers", PEER_SAMPLE="256"
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("benchmark skew_peers ") == 9
+    assert result.stdout.count("--peer-sample 256") == 9
+
+
 def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None:
     result = run(
         cluster,
@@ -120,8 +135,6 @@ def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None
     )
     assert result.returncode == 0, result.stderr
     assert jobs(result.stdout) == [
-        "pytest-w-05gb",
-        "pytest-w-20gb",
         *(f"pytest-r1-{size}-e{count}" for size in ("05gb", "20gb") for count in (1, 2, 4)),
     ]
     line = next(item for item in result.stdout.splitlines() if "r1-20gb-e4 benchmark" in item)
@@ -136,6 +149,8 @@ def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None
         ("scale_out", {"COHORTS": "05gb:missing-namespace"}),
         ("join_strategy", {"SKL_DATASET_ID": DATASET, "REPS": "0"}),
         ("join_strategy", {"SKL_DATASET_ID": DATASET, "PREFIX": "x" * 40}),
+        ("join_strategy", {"SKL_DATASET_ID": DATASET, "WARMUP_RUNS": "some"}),
+        ("skew_mitigation", {"SKL_DATASET_ID": DATASET, "WORKLOAD": "unknown"}),
     ],
 )
 def test_bad_input_stops_before_any_job(cluster: Path, suite: str, env: dict[str, str]) -> None:
@@ -152,19 +167,19 @@ def test_paused_cluster_is_reported(cluster: Path) -> None:
 def test_failed_job_stops_the_experiment(cluster: Path) -> None:
     result = run(cluster, "join_strategy", DATASET, FAKE_RESULT="FailureTarget Failed")
     assert result.returncode != 0 and "driver log line" in result.stderr
-    assert (cluster / "created").read_text().split() == ["pytest-w-sort-merge"]
+    assert (cluster / "created").read_text().split() == ["pytest-r1-sort-merge"]
 
 
 def test_rerun_with_same_prefix_resumes(cluster: Path) -> None:
-    (cluster / "job-pytest-w-sort-merge").write_text("Complete")
-    (cluster / "job-pytest-w-broadcast").write_text("Complete")
-    result = run(cluster, "join_strategy", DATASET, REPS="1")
+    (cluster / "job-pytest-r1-sort-merge").write_text("Complete")
+    (cluster / "job-pytest-r1-broadcast").write_text("Complete")
+    result = run(cluster, "join_strategy", DATASET, REPS="2")
     assert result.returncode == 0, result.stderr
     assert (cluster / "created").read_text().split() == [
-        "pytest-w-repartition",
-        "pytest-r1-sort-merge",
-        "pytest-r1-broadcast",
         "pytest-r1-repartition",
+        "pytest-r2-broadcast",
+        "pytest-r2-repartition",
+        "pytest-r2-sort-merge",
     ]
 
 
@@ -172,7 +187,7 @@ def test_dropped_connections_neither_stop_nor_duplicate_jobs(cluster: Path) -> N
     result = run(cluster, "join_strategy", DATASET, REPS="1", FAKE_FLAKY="1")
     assert result.returncode == 0, result.stderr
     created = (cluster / "created").read_text().split()
-    assert len(created) == len(set(created)) == 6
+    assert len(created) == len(set(created)) == 3
 
 
 def test_unreachable_api_never_submits(cluster: Path) -> None:
@@ -188,10 +203,10 @@ def test_unreachable_api_never_submits(cluster: Path) -> None:
         {"advisory_size": "0m"},
         {"skew_factor": 0.0},
         {"salt_buckets": 1},
+        {"warmup_runs": -1},
+        {"peer_sample": 0},
     ],
 )
-def test_invalid_skew_tuning_is_rejected(bad: dict[str, object]) -> None:
-    with pytest.raises(ValueError, match="Skew mitigation|Spark size"):
-        run_benchmark(
-            Settings(), None, "run", "skew_mitigation", "aqe", "silver", 200, 2023, **bad
-        )
+def test_invalid_tuning_is_rejected(bad: dict[str, object]) -> None:
+    with pytest.raises(ValueError, match="Skew mitigation|Spark size|Warm-up runs"):
+        run_benchmark(Settings(), None, "run", "skew_mitigation", "aqe", "silver", 200, 2023, **bad)

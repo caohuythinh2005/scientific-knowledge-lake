@@ -17,6 +17,21 @@ SKEW_THRESHOLD=1m SKEW_FACTOR=2 ADVISORY_SIZE=1m PREFIX=skew-low SKL_SILVER_NAME
 `SortMergeJoin(skew=true)` in the final plan confirms that AQE split a partition. Use a separate
 `PREFIX` and summary for each tuning.
 
+The institution join above costs the same per row, so a key holding 9 % of the rows cannot delay a
+job that has only four cores. `WORKLOAD=peers` compares each work with a 1-in-`PEER_SAMPLE` sample
+of works from its own institution. The cost of a key grows with the square of its rows, so one
+institution dominates. On synthetic data with the 5 GB key distribution (32 partitions, four local
+cores, warm), it took 14.9 s unmitigated, 7.3 s with AQE and 6.5 s salted.
+
+```bash
+WORKLOAD=peers SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 PREFIX=peers-05gb \
+  SKEW_THRESHOLD=200k SKEW_FACTOR=1.5 ADVISORY_SIZE=128k \
+  SKL_SILVER_NAMESPACE=silver_05gb experiments/skew_mitigation/run.sh "$dataset"
+```
+
+AQE measures skew in compressed bytes. Rows repeating one institution compress well, so a partition
+with 18 times the rows may be only a few times larger; that is why the thresholds are this low.
+
 Use identical inputs and compare `sort_merge`, `aqe`, and `salted`. The profile ranks heavy
 author, institution, topic, and year keys and records their key-frequency distributions. The
 salted variant expands each institution into 16 keys and assigns work rows deterministically

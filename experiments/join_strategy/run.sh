@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Part 3: Spark join strategies (sort-merge vs broadcast vs explicit repartition).
-# One warm-up per variant, then REPS measured rounds in rotating order, so cluster drift does not
-# favour one variant. Each run stores its EXPLAIN FORMATTED plans and metrics as evidence.
+# Each Job warms Spark up before timing. REPS measured rounds in rotating order, so cluster drift
+# does not favour one variant. Each run stores its EXPLAIN FORMATTED plans and metrics as evidence.
 #
 # Usage: SKL_SILVER_NAMESPACE=silver_05gb experiments/join_strategy/run.sh <dataset_id>
 #        Other settings (REPS, PREFIX, DRY_RUN, SUMMARIZE, ...): see experiments/lib/trials.sh

@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Part 3: data skew mitigation (no mitigation vs AQE skew splitting vs key salting).
-# One warm-up per variant, then REPS measured rounds in rotating order.
+# Each Job warms Spark up before timing. REPS measured rounds in rotating order.
 #
 # Usage: SKL_SILVER_NAMESPACE=silver_05gb experiments/skew_mitigation/run.sh <dataset_id>
 #        SKEW_THRESHOLD=1m SKEW_FACTOR=2 ADVISORY_SIZE=1m ... run.sh <dataset_id>
 #        Other settings (REPS, PREFIX, DRY_RUN, SUMMARIZE, ...): see experiments/lib/trials.sh
+#
+# WORKLOAD=institutions (default) joins each work with its institution record.
+# WORKLOAD=peers compares each work with a sample of works from the same institution, where one
+# dominant institution holds most of the cost. PEER_SAMPLE=64 (default) keeps 1 in 64 works as
+# peers; the cost grows with the square of the data, so raise it for larger cohorts.
 #
 # Tuning (unset = Spark/benchmark defaults; needs an image built from this version of src/):
 #   SKEW_THRESHOLD  aqe: minimum size of a skewed partition (Spark default 256m)
@@ -23,6 +28,7 @@ source "$repo_dir/experiments/lib/trials.sh"
 
 trial_options() { # <variant>
   OPTIONS=()
+  [[ "$WORKLOAD" != peers || -z "${PEER_SAMPLE:-}" ]] || OPTIONS+=(--peer-sample "$PEER_SAMPLE")
   case "$1" in
     aqe)
       [[ -z "${SKEW_THRESHOLD:-}" ]] || OPTIONS+=(--skew-threshold "$SKEW_THRESHOLD")
@@ -35,6 +41,11 @@ trial_options() { # <variant>
   esac
 }
 
-trials_init skew_mitigation skew "${1:-}"
+WORKLOAD=${WORKLOAD:-institutions}
+case "$WORKLOAD" in
+  institutions) trials_init skew_mitigation skew "${1:-}" ;;
+  peers) trials_init skew_peers skew "${1:-}" ;;
+  *) skl_die exp-skew "WORKLOAD must be institutions or peers (got: $WORKLOAD)" ;;
+esac
 run_variants sort_merge aqe salted
 trials_finish

@@ -132,6 +132,8 @@ def benchmark(
     skew_factor: float = 5.0,
     advisory_size: str = "64m",
     salt_buckets: int = 16,
+    warmup_runs: int = 0,
+    peer_sample: int = 64,
     fixture_root: Path | None = None,
 ) -> None:
     """Measure a system experiment against a completed Silver cohort."""
@@ -152,6 +154,8 @@ def benchmark(
         skew_factor,
         advisory_size,
         salt_buckets,
+        warmup_runs,
+        peer_sample,
     )
 
 

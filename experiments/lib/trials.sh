@@ -7,7 +7,10 @@
 #   SKL_SILVER_NAMESPACE    Silver Iceberg namespace (default: silver)
 #   SKL_SHUFFLE_PARTITIONS  Spark shuffle partitions (default: 200)
 #   SKL_EXECUTORS           Executors per run; scale_out uses EXECUTOR_COUNTS instead (default: 2)
-#   REPS                    Measured repetitions per case, after one warm-up (default: 3)
+#   REPS                    Measured repetitions per case (default: 3)
+#   WARMUP_RUNS             Untimed runs of the query inside each Job before the timed one, so that
+#                           JVM start-up is not measured (default: 2). 0 times a cold JVM, after one
+#                           discarded Job per case. Never compare results across values.
 #   PREFIX                  Job name prefix. Re-run with the same PREFIX *and the same settings* to
 #                           resume after a disconnect: completed Jobs are kept, not repeated.
 #   JOB_TIMEOUT             Seconds to wait for each Job (default: 5400)
@@ -24,6 +27,7 @@ trials_init() { # <suite> <prefix stem> [dataset_id]
   PARTITIONS=${SKL_SHUFFLE_PARTITIONS:-200}
   EXECUTORS=${SKL_EXECUTORS:-2}
   REPS=${REPS:-3}
+  WARMUP_RUNS=${WARMUP_RUNS:-2}
   PREFIX=${PREFIX:-"$2-$(date -u +%m%d%H%M)"}
   JOB_TIMEOUT=${JOB_TIMEOUT:-5400}
   POLL_SECONDS=${POLL_SECONDS:-10}
@@ -33,6 +37,7 @@ trials_init() { # <suite> <prefix stem> [dataset_id]
   MEASURED_RUNS=()
 
   [[ "$REPS" =~ ^[1-9][0-9]*$ ]] || skl_die "$TAG" "REPS must be a positive integer (got: $REPS)"
+  [[ "$WARMUP_RUNS" =~ ^[0-9]+$ ]] || skl_die "$TAG" "WARMUP_RUNS must be 0 or more (got: $WARMUP_RUNS)"
 
   PYTHON_BIN="$repo_dir/.venv/bin/python"
   [[ -x "$PYTHON_BIN" ]] || PYTHON_BIN=$(command -v python3 || command -v python)
@@ -112,7 +117,8 @@ run_trial() { # <job> <executors> <variant> <dataset> <silver namespace> [benchm
     env "SKL_EXECUTORS=$executors" "SKL_SHUFFLE_PARTITIONS=$PARTITIONS"
     "$PYTHON_BIN" "$repo_dir/scripts/kubernetes/submit.py"
     "$job" benchmark "$SUITE" "$variant" "$dataset" "$job"
-    -- --silver-namespace "$silver" --partitions "$PARTITIONS" "$@"
+    -- --silver-namespace "$silver" --partitions "$PARTITIONS"
+    --warmup-runs "$WARMUP_RUNS" "$@"
   )
   if [[ "$DRY_RUN" == true ]]; then
     printf '[dry-run] %s\n' "${cmd[*]}"
@@ -155,15 +161,17 @@ trial_options() { # <variant>
   OPTIONS=()
 }
 
-# One warm-up per variant, then REPS measured rounds over the variants in rotating order.
+# REPS measured rounds over the variants in rotating order.
 run_variants() { # <variant...>
   local variant rep order
   require_dataset
-  for variant in "$@"; do
-    trial_options "$variant"
-    run_trial "$PREFIX-w-${variant//_/-}" "$EXECUTORS" "$variant" "$DATASET_ID" \
-      "$SILVER_NAMESPACE" "${OPTIONS[@]}"
-  done
+  if ((WARMUP_RUNS == 0)); then
+    for variant in "$@"; do
+      trial_options "$variant"
+      run_trial "$PREFIX-w-${variant//_/-}" "$EXECUTORS" "$variant" "$DATASET_ID" \
+        "$SILVER_NAMESPACE" "${OPTIONS[@]}"
+    done
+  fi
   for ((rep = 1; rep <= REPS; rep++)); do
     mapfile -t order < <(rotate $((rep - 1)) "$@")
     for variant in "${order[@]}"; do
