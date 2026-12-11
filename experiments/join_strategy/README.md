@@ -1,5 +1,14 @@
 # Join Strategy
 
+Run all three variants with one warm-up and three measured rounds. Repeat the command with the
+same `PREFIX` to resume after a disconnect. `DRY_RUN=true` prints the Jobs only.
+
+```bash
+SKL_SILVER_NAMESPACE=silver_05gb experiments/join_strategy/run.sh "$dataset"
+```
+
+To run one variant by hand:
+
 Run the same pinned Silver cohort, partition count, and worker configuration for each variant.
 For example, with `dataset` set to the Bronze cohort ID, run the following commands sequentially
 and wait for each Job to complete before submitting the next.
@@ -13,3 +22,6 @@ python scripts/kubernetes/submit.py join-repartition-01 benchmark join_strategy 
 The benchmark broadcasts the institution projection only. Compare `SortMergeJoin`,
 `BroadcastHashJoin`, and the explicit `Exchange` operators, along with shuffle I/O, spill, and
 executor memory. All three output checksums should match.
+
+Spark already hash-partitions both inputs of a sort-merge join, so `repartition` adds the same
+exchanges explicitly. Runtimes close to `sort_merge` are an expected result.

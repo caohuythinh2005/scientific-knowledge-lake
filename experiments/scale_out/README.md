@@ -1,5 +1,13 @@
 # Scale-Out
 
+```bash
+COHORTS="05gb:$dataset05:silver_05gb 20gb:$dataset20:silver_20gb 40gb:$dataset40:silver_40gb" \
+  experiments/scale_out/run.sh
+```
+
+Each `COHORTS` entry is `label:dataset_id:silver_namespace`. Every cohort runs at 1, 2 and 4
+executors. `experiments/summarize.py` warns when a run started fewer executors than requested.
+
 Resolve `configs/scale/05gb.json`, `configs/scale/20gb.json`, and the main recipe against the same
 upstream release. Ingest each lock and prepare a dedicated Silver namespace such as
 `silver_05gb`, `silver_20gb`, and `silver_40gb`. The hash-ranked shard prefixes remain nested.

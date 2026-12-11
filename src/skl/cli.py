@@ -128,6 +128,10 @@ def benchmark(
     year: int = 2023,
     baseline_id: str | None = None,
     trino_repetitions: int = 0,
+    skew_threshold: str = "256m",
+    skew_factor: float = 5.0,
+    advisory_size: str = "64m",
+    salt_buckets: int = 16,
     fixture_root: Path | None = None,
 ) -> None:
     """Measure a system experiment against a completed Silver cohort."""
@@ -144,6 +148,10 @@ def benchmark(
         year,
         baseline_id,
         trino_repetitions,
+        skew_threshold,
+        skew_factor,
+        advisory_size,
+        salt_buckets,
     )
 
 

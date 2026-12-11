@@ -210,6 +210,7 @@ def measured_session(
             "spark.sql.adaptive.skewJoin.enabled",
             "spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes",
             "spark.sql.adaptive.skewJoin.skewedPartitionFactor",
+            "spark.sql.adaptive.advisoryPartitionSizeInBytes",
             "spark.sql.autoBroadcastJoinThreshold",
             "spark.sql.adaptive.autoBroadcastJoinThreshold",
             "spark.sql.join.preferSortMergeJoin",

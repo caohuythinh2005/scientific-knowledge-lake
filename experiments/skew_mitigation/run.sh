@@ -1,44 +1,40 @@
 #!/usr/bin/env bash
-# Starter runner for Part 3 (Data Skew Detection & Mitigation).
-# Intentionally minimal scaffold — Member 3 extends this with repeated trials,
-# AQE skew threshold experiments, salt-factor tuning, and straggler analysis.
+# Part 3: data skew mitigation (no mitigation vs AQE skew splitting vs key salting).
+# One warm-up per variant, then REPS measured rounds in rotating order.
+#
+# Usage: SKL_SILVER_NAMESPACE=silver_05gb experiments/skew_mitigation/run.sh <dataset_id>
+#        SKEW_THRESHOLD=1m SKEW_FACTOR=2 ADVISORY_SIZE=1m ... run.sh <dataset_id>
+#        Other settings (REPS, PREFIX, DRY_RUN, SUMMARIZE, ...): see experiments/lib/trials.sh
+#
+# Tuning (unset = Spark/benchmark defaults; needs an image built from this version of src/):
+#   SKEW_THRESHOLD  aqe: minimum size of a skewed partition (Spark default 256m)
+#   SKEW_FACTOR     aqe: multiple of the median partition size (Spark default 5)
+#   ADVISORY_SIZE   aqe: target size of the pieces a skewed partition is split into (default 64m)
+#   SALT_BUCKETS    salted: number of salt values (default 16)
+# Use one tuning per PREFIX: experiments/summarize.py groups runs by variant, not by tuning.
 set -euo pipefail
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$repo_dir"
 # shellcheck source=scripts/lib/common.sh
 source "$repo_dir/scripts/lib/common.sh"
-skl_load_images_env || true
+# shellcheck source=experiments/lib/trials.sh
+source "$repo_dir/experiments/lib/trials.sh"
 
-NAMESPACE=${SKL_KUBERNETES_NAMESPACE:-skl-platform}
-DATASET_ID=${SKL_DATASET_ID:-${1:-}}
-SILVER_NAMESPACE=${SKL_SILVER_NAMESPACE:-silver}
-PARTITIONS=${SKL_SHUFFLE_PARTITIONS:-200}
-PREFIX=${PREFIX:-"skew-$(date -u +%m%d%H%M)"}
-DRY_RUN=${DRY_RUN:-false}
+trial_options() { # <variant>
+  OPTIONS=()
+  case "$1" in
+    aqe)
+      [[ -z "${SKEW_THRESHOLD:-}" ]] || OPTIONS+=(--skew-threshold "$SKEW_THRESHOLD")
+      [[ -z "${SKEW_FACTOR:-}" ]] || OPTIONS+=(--skew-factor "$SKEW_FACTOR")
+      [[ -z "${ADVISORY_SIZE:-}" ]] || OPTIONS+=(--advisory-size "$ADVISORY_SIZE")
+      ;;
+    salted)
+      [[ -z "${SALT_BUCKETS:-}" ]] || OPTIONS+=(--salt-buckets "$SALT_BUCKETS")
+      ;;
+  esac
+}
 
-if [[ -z "$DATASET_ID" ]]; then
-  echo "Usage: SKL_DATASET_ID=<dataset_id> $0 [dataset_id]" >&2
-  exit 1
-fi
-
-PYTHON_BIN="$repo_dir/.venv/bin/python"
-[[ -x "$PYTHON_BIN" ]] || PYTHON_BIN=$(command -v python3 || command -v python)
-
-# TODO(member-3): Compare heavy-key distributions, task p50/p95/max ratios, and AQE split plans.
-for variant in sort_merge aqe salted; do
-  job_id="${PREFIX}-${variant//_/-}"
-  cmd=(
-    "$PYTHON_BIN" "$repo_dir/scripts/kubernetes/submit.py"
-    "$job_id" benchmark skew_mitigation "$variant" "$DATASET_ID" "$job_id"
-    -- --silver-namespace "$SILVER_NAMESPACE" --partitions "$PARTITIONS"
-  )
-  if [[ "$DRY_RUN" == true ]]; then
-    printf '[dry-run] %s\n' "${cmd[*]}"
-  else
-    "${cmd[@]}"
-    kubectl -n "$NAMESPACE" wait --for=condition=complete "job/${job_id}" --timeout=60m
-  fi
-done
-
-# TODO(member-3): Aggregate results via experiments/summarize.py and document mitigation gains.
+trials_init skew_mitigation skew "${1:-}"
+run_variants sort_merge aqe salted
+trials_finish

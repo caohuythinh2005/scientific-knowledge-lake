@@ -64,7 +64,7 @@ Representative multi-table distributed workload: 3-table join (`works` ⋈ `work
 | :--- | :--- | :--- | :--- |
 | `join_strategy` | `sort_merge`, `broadcast`, `repartition` | `experiments/join_strategy/run.sh` | Catalyst operators, shuffle exchanges, wall time, shuffle read/write, execution memory, spill |
 | `scale_out` | `sort_merge` (across 5 / 20 / 40 GB × 1 / 2 / 4 executors) | `experiments/scale_out/run.sh` | Throughput (rows/s & bytes/s), strong/weak speedup, parallel efficiency |
-| `skew_mitigation` | `sort_merge`, `aqe`, `salted` (16 deterministic salt buckets) | `experiments/skew_mitigation/run.sh` | Heavy-key skew profile, task duration percentiles (p50/p95/p99/max), straggler ratio |
+| `skew_mitigation` | `sort_merge`, `aqe`, `salted` (16 deterministic salt buckets by default; AQE thresholds and bucket count are options) | `experiments/skew_mitigation/run.sh` | Heavy-key skew profile, task duration percentiles (p50/p95/p99/max), straggler ratio |
 | `partitioning` | `year`, `year_bucket` (year + 32 `work_id` buckets) | `experiments/partitioning/run.sh` | Partition pruning ratio, small files (<32 MiB), Spark shuffle, optional Trino latency (`--trino-repetitions`) |
 | `fault_tolerance` | `baseline`, `executor_loss` (requires `--baseline-id` & `SKL_EXECUTORS >= 2`) | `experiments/fault_tolerance/run.sh` | Mid-shuffle executor pod kill (`ExecutorFault`), detection/recovery time, retried stages/tasks, exact checksum equality |
 

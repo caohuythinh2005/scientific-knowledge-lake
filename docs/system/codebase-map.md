@@ -70,10 +70,11 @@ Entry point: `skl = "skl.cli:app"` (defined in `pyproject.toml`, Python 3.11+ / 
 | `sql/ddl/02_gold.sql` | Iceberg DDL for the 10 Gold analytical/graph marts. |
 | `sql/queries/01_*.sql` .. `04_*.sql` | Interactive Trino SQL queries backing analysis & Superset charts. |
 | `experiments/{join_strategy,skew_mitigation,partitioning,scale_out,fault_tolerance}/` | Per-suite `README.md` and `run.sh` benchmark harnesses. |
+| `experiments/lib/trials.sh` | Shared trial runner for the Part 3 suites: warm-up, rotated repetitions, fail-fast waits, resume by `PREFIX`. |
 | `experiments/summarize.py` | Fetches evidence from `SKL_EVIDENCE_URI` and emits comparison CSVs + matplotlib charts. |
 | `experiments/pilot/` | Lightweight pilot scripts for quick upstream shard checks. |
 | `dashboard/superset/` | Exported Superset database, datasets, charts, and dashboard YAML assets + README. |
-| `tests/unit/` | Unit test suite (`test_config.py`, `test_fault_tolerance.py`, `test_manifests.py`, `test_submit.py`, `test_subset.py`). |
+| `tests/unit/` | Unit test suite (`test_config.py`, `test_experiment_runners.py`, `test_fault_tolerance.py`, `test_manifests.py`, `test_submit.py`, `test_subset.py`). |
 
 ---
 

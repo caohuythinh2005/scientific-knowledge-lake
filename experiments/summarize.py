@@ -34,6 +34,7 @@ def read_run(settings: Settings, run_id: str) -> dict[str, Any]:
         **metadata,
         **result,
         "executors": num_executors,
+        "registered_executors": len({row["executor_id"] for row in telemetry["added_executors"]}),
         "executor_cores": cores,
         "executor_heap": spark["configuration"]["spark.executor.memory"],
         "executor_overhead": spark["configuration"]["spark.executor.memoryOverhead"],
@@ -140,6 +141,12 @@ def main() -> None:
     args = parser.parse_args()
     settings = get_settings()
     rows = [read_run(settings, run_id) for run_id in args.run_ids]
+    for row in rows:
+        if row["registered_executors"] < row["executors"]:
+            print(
+                f"WARNING: {row['run_id']} ran on {row['registered_executors']} of "
+                f"{row['executors']} executors; exclude it from comparisons"
+            )
     compare(rows)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "results.json").write_bytes(json_bytes(rows))

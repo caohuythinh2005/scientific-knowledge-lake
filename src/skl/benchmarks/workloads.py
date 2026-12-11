@@ -1,5 +1,6 @@
 """Run Spark join, skew, scale, partitioning, and executor-recovery experiments."""
 
+import re
 from contextlib import nullcontext
 from time import perf_counter
 from typing import Any
@@ -32,7 +33,9 @@ def _inputs(inputs: dict[str, DataFrame]) -> tuple[DataFrame, DataFrame, DataFra
     )
 
 
-def _join(inputs: dict[str, DataFrame], variant: str, partitions: int) -> DataFrame:
+def _join(
+    inputs: dict[str, DataFrame], variant: str, partitions: int, salt_buckets: int = 16
+) -> DataFrame:
     works, links, institutions = _inputs(inputs)
     if variant == "broadcast":
         return institution_join(
@@ -48,11 +51,11 @@ def _join(inputs: dict[str, DataFrame], variant: str, partitions: int) -> DataFr
             "institution_id",
         )
     if variant == "salted":
-        salts = sf.sequence(sf.lit(0), sf.lit(15))
+        salts = sf.sequence(sf.lit(0), sf.lit(salt_buckets - 1))
         expanded = institutions.withColumn("salt", sf.explode(salts))
         attributed = links.join(works, "work_id").withColumn(
             "salt",
-            sf.pmod(sf.xxhash64("work_id"), sf.lit(16)).cast("int"),
+            sf.pmod(sf.xxhash64("work_id"), sf.lit(salt_buckets)).cast("int"),
         )
         return attributed.join(expanded, ["institution_id", "salt"]).drop("salt")
     return institution_join(works, links, institutions)
@@ -230,6 +233,10 @@ def run_benchmark(
     year: int,
     baseline_id: str | None = None,
     trino_repetitions: int = 0,
+    skew_threshold: str = "256m",
+    skew_factor: float = 5.0,
+    advisory_size: str = "64m",
+    salt_buckets: int = 16,
 ) -> None:
     """Run a single independently reproducible experiment and publish its evidence."""
     if variant not in VARIANTS.get(suite, ()):
@@ -240,6 +247,11 @@ def run_benchmark(
         raise ValueError("Executor-loss runs require a matching baseline run ID")
     if trino_repetitions and suite != "partitioning":
         raise ValueError("The Trino probe requires the partitioning experiment")
+    if skew_factor <= 0 or salt_buckets < 2:
+        raise ValueError("Skew mitigation needs a positive factor and at least two salt buckets")
+    for size in (skew_threshold, advisory_size):
+        if not re.fullmatch(r"[1-9][0-9]*[kmg]", size):
+            raise ValueError(f"Expected a Spark size such as 512k or 64m: {size}")
     prefix = f"{settings.iceberg_catalog_name}.{identifier(namespace)}"
     evidence = Artifacts(settings, run_id)
     evidence.start()
@@ -255,6 +267,8 @@ def run_benchmark(
         "baseline_id": baseline_id,
         "trino_repetitions": trino_repetitions,
     }
+    if variant == "salted":
+        metadata["salt_buckets"] = salt_buckets
     config = {
         "spark.dynamicAllocation.enabled": "false",
         "spark.sql.adaptive.enabled": str(variant == "aqe").lower(),
@@ -265,7 +279,19 @@ def run_benchmark(
         "spark.sql.join.preferSortMergeJoin": "true",
         "spark.sql.shuffle.partitions": str(partitions),
         "spark.speculation": "false",
+        # Wait for every requested executor; the Kubernetes default starts at 80% after 30 s,
+        # which would time a scale-out run on fewer executors than it reports.
+        "spark.scheduler.minRegisteredResourcesRatio": "1.0",
+        "spark.scheduler.maxRegisteredResourcesWaitingTime": "300s",
     }
+    if variant == "aqe":
+        # AQE splits a partition larger than both the threshold and factor x median, into pieces
+        # near the advisory size, so a lower threshold needs a lower advisory size to matter.
+        config |= {
+            "spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes": skew_threshold,
+            "spark.sql.adaptive.skewJoin.skewedPartitionFactor": str(skew_factor),
+            "spark.sql.adaptive.advisoryPartitionSizeInBytes": advisory_size,
+        }
     fault = None
     layout_table = None
     benchmark_result: dict[str, Any] = {}
@@ -304,7 +330,7 @@ def run_benchmark(
                     "Fault baseline needs identical inputs and Spark resource settings"
                 )
             baseline_result = baseline.read_json("result.json")
-        frame = _result(_join(inputs, variant, partitions))
+        frame = _result(_join(inputs, variant, partitions, salt_buckets))
         evidence.plan("initial.plan.txt", frame)
         spark.sparkContext.setJobGroup("benchmark", f"{suite}/{variant}")
         if variant == "executor_loss":

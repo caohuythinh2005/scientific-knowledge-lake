@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-11 — Part 3: multi-trial join, skew and scale-out runners
+- Added `experiments/lib/trials.sh` and rewrote `experiments/{join_strategy,skew_mitigation,scale_out}/run.sh`: warm-up plus `REPS` rotated rounds, stop on the first failed Job, resume with the same `PREFIX`, and a multi-cohort executor matrix.
+- Added `skl benchmark` options `--skew-threshold`, `--skew-factor`, `--advisory-size` (AQE) and `--salt-buckets`; defaults are unchanged. Needs a rebuilt Spark image.
+- Benchmarks now wait for all requested executors (up to 300 s) before starting; `experiments/summarize.py` reports `registered_executors` and warns on a shortfall.
+- Added `tests/unit/test_experiment_runners.py`.
+
 ## 2026-12-07 — Pre-Deploy Readiness Check (`make cloud-check`), GKE GAR IAM Binding & Auto-Retry Push Loop
 - Added `scripts/providers/gcp/join.sh` (`scripts/cloud.sh join --project <ID>`) for 1-command teammate onboarding (auth, kubeconfig, and automatic latest-tag `output/images.env` sync) and documented cloud workflow in `README.md`.
 - Added `scripts/providers/gcp/access.sh` (invoked via `scripts/cloud.sh access grant|revoke|list`) to manage least-privilege teammate Gmail IAM roles (`--level ops|dev`) without granting Billing or Owner access.
