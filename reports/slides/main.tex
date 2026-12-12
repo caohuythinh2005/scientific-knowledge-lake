@@ -1,0 +1,218 @@
+\documentclass[t,aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\setsansfont{Latin Modern Sans}
+\usepackage{booktabs,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\def\slideContentLeftMargin{.65cm}
+\def\slideContentRightMargin{.65cm}
+\def\hustHeaderHeight{1.26cm}
+\usepackage[blue,169]{beamerthemeHUST}
+\useStyleHustFull
+\useThinBar
+\input{../shared/figures}
+\input{../shared/course_info}
+\renewcommand{\titlePageTitleX}{-0.60cm}
+\renewcommand{\titlePageTitleY}{-0.22cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamercolor{structure}{fg=lakeblue}
+\setbeamerfont{footnote}{size=\scriptsize}
+\setbeamertemplate{itemize items}[circle]
+\newcommand{\SlideNote}[1]{\par\vspace{.35em}{\scriptsize\color{black!72}#1}}
+\newcommand{\SlideHeading}[1]{\textcolor{lakeblue}{\textbf{#1}}\par\smallskip}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\title{\ProjectTitle}
+\subtitle{\ProjectSubtitle}
+\author{\texorpdfstring{\StudentAuthorLines}{\StudentAuthors}}
+\institute{\CourseName\enspace \CourseClass\\Instructor\enspace \Instructor}
+\hypersetup{pdfauthor={\StudentAuthors}}
+\begin{document}
+\husttitlepage
+\showPageNumber
+
+\begin{frame}{Research question}
+\large How can distributed joins turn OpenAlex metadata into useful evidence about
+publication trends, collaboration and citations?
+\vspace{.55cm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\SlideHeading{Analytical workload}
+\normalsize Works, authorships and institutions form a three-table join for research output by country.
+Directed citation edges support topic-to-topic analysis.
+\column{.47\textwidth}
+\SlideHeading{Systems evaluation}
+\normalsize The five required experiments evaluate join strategy, skew, scale, partitioning and
+executor recovery. Spark physical plans connect the results to execution behavior.
+\end{columns}
+\SlideNote{Source: Big Data Storage and Processing capstone brief, Project 4.}
+\end{frame}
+
+\begin{frame}{Lakehouse architecture on Kubernetes}
+\centering
+\ArchitectureDiagram
+\par\vspace{.55cm}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\raggedright\SlideHeading{Batch processing}
+Spark runs driver and executor pods and publishes Silver and Gold Iceberg snapshots.
+\column{.47\textwidth}
+\raggedright\SlideHeading{Interactive serving}
+Trino reads Parquet from MinIO. Superset queries Trino to render the dashboard.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Reproducible OpenAlex cohorts}
+\begin{columns}[T,onlytextwidth]
+\column{.43\textwidth}
+\SlideHeading{Main locked cohort}
+{\LARGE\bfseries\color{lakeblue}39.18 GB}\par
+Compressed input, 355 shards\par\medskip
+Snapshot release October 14, 2026. The lock records object keys, sizes and ETags.
+\column{.52\textwidth}
+\SlideHeading{Selection and scale comparisons}
+\begin{itemize}
+  \item Hash-rank shard keys within each entity using a fixed seed.
+  \item Keep prefixes under the byte budget. Works receives 85\% of the target.
+  \item Use nested nominal 5 GB, 20 GB and 39 GB cohorts from the same release.
+\end{itemize}
+\end{columns}
+\SlideNote{Source: OpenAlex subset recipe and checked-in lock. Sizes are compressed.}
+\end{frame}
+
+\begin{frame}{Silver table relationships}
+\begin{columns}[T,onlytextwidth]
+\column{.67\textwidth}
+\centering\resizebox{\linewidth}{!}{\SilverDiagram}
+\column{.30\textwidth}
+\SlideHeading{Join design}
+Five entity tables and three relationship tables.
+\medskip\par
+Stable IDs connect authors and institutions to works.
+\medskip\par
+Citation edges keep both endpoints in the selected cohort.
+\end{columns}
+\SlideNote{Source: Silver Iceberg DDL and Bronze-to-Silver normalization.}
+\end{frame}
+
+\begin{frame}{Cloud dashboard on the 5 GB OpenAlex cohort}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering\EvidenceImage{cloud-dashboard.png}{22mm}{47mm}{Cloud Superset screenshot with the publication-year filter applied}
+\column{.36\textwidth}
+\SlideHeading{Published serving check}
+\textbf{2,361,088} works with known publication year.
+\medskip\par
+Ten charts cover publications, citations, collaboration, topics and open access.
+\end{columns}
+\SlideNote{Source: Verified GKE Superset and Trino query against gold\_05gb.}
+\end{frame}
+
+\begin{frame}{Match inputs before comparing Spark joins}
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\SlideHeading{Join variants}
+\begin{itemize}
+  \item Sort-merge on the matched inputs.
+  \item Broadcast the institution projection.
+  \item Repartition explicitly before joining.
+\end{itemize}
+Pin Silver snapshot IDs and compare row counts and checksum before timing.
+\column{.40\textwidth}
+\centering\EvidenceImage{spark-dag.png}{19mm}{36mm}{Spark stage DAG and final adaptive plan}
+\end{columns}
+\smallskip
+\Placeholder{median runtime, shuffle bytes and peak task memory for each variant}
+\SlideNote{Source: Join-strategy protocol and GKE job inventory.}
+\end{frame}
+
+\begin{frame}{Skew mitigation and executor scale-out}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\SlideHeading{Skew}
+Compare baseline, AQE partition splitting and deterministic key salting on the institution peer workload.
+\medskip\par
+\Placeholder{heavy-key frequency, p95 task time and AQE split evidence}
+\column{.47\textwidth}
+\SlideHeading{Scale-out}
+Run each cohort at 1, 2 and 4 executors. Calculate strong speedup within each cohort.
+\medskip\par
+\Placeholder{median runtime, throughput and executor efficiency}
+\end{columns}
+\vspace{.35cm}
+\SlideNote{GKE inventory records nine measured jobs per selected series and cohort.}
+\end{frame}
+
+\begin{frame}{Partition pruning and executor recovery}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\SlideHeading{Partition layout}
+Compare year partitions with year plus work-ID buckets. Measure input bytes, shuffle and small-file counts.
+\medskip\par
+\Placeholder{file counts, bytes pruned and join cost}
+\column{.47\textwidth}
+\SlideHeading{Fault injection}
+Delete an active executor during shuffle. Compare the recovered output with the baseline.
+\medskip\par
+\Placeholder{loss detection, retries, runtime overhead and checksum}
+\end{columns}
+\vspace{.35cm}
+\SlideNote{GKE inventory records six layout runs and one baseline/recovery smoke pair.}
+\end{frame}
+
+\begin{frame}{Bloom filtering reduced local physical input}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering\resizebox{\linewidth}{!}{\input{../figures/bloom_scan}}
+\column{.35\textwidth}
+\SlideHeading{Same query result}
+Trino ran the equality lookup on the same Iceberg snapshot with its Parquet Bloom reader disabled and enabled.
+\medskip\par
+About \textbf{87.5\% less physical input} in this synthetic lab run.
+\end{columns}
+\SlideNote{Source: Stretch experiment smoke evidence on 16,000 synthetic works, Trino 476.}
+\end{frame}
+
+\begin{frame}{Local PageRank and approximate counting checks}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\SlideHeading{Bounded citation PageRank}
+\textbf{400} vertices and \textbf{1,605} directed edges. Rank mass summed to approximately 1 after 10 iterations.
+\medskip\par
+The induced graph contains works ranked by incoming cohort citations.
+\column{.47\textwidth}
+\SlideHeading{HyperLogLog++}
+For 2023, estimated \textbf{608} distinct authors against an exact \textbf{600}, for a relative error of \textbf{1.33\%}.
+\end{columns}
+\vspace{.35cm}
+\Placeholder{matching stretch results on OpenAlex}
+\SlideNote{Source: Stretch experiment smoke evidence on the local synthetic cohort.}
+\end{frame}
+
+\begin{frame}{Evidence for the final assessment}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\SlideHeading{Verified so far}
+\begin{itemize}
+  \item Main cohort locked at 39.18 GB.
+  \item Silver processing completed for the 20 GB and 39 GB cohorts.
+  \item Cloud dashboard checked against the 5 GB Gold cohort.
+\end{itemize}
+\column{.47\textwidth}
+\SlideHeading{Complete from run artifacts}
+\begin{itemize}
+  \item Attach matched physical plans and quantitative comparisons.
+  \item Attach GKE topology and dashboard screenshots.
+  \item Verify and record Gold publication for the larger cohorts when available.
+\end{itemize}
+\end{columns}
+\smallskip
+\Placeholder{final systems conclusion supported by the five comparisons}
+\end{frame}
+
+\hidePageNumber
+\hustthankyou
+\end{document}

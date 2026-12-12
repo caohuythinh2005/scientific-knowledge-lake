@@ -1,0 +1,15 @@
+% Physical input bytes from experiments/stretch/results/local-smoke.json.
+\begin{tikzpicture}[x=0.94cm,y=0.77cm, font=\small]
+\draw[black!20] (0,0) -- (8.8,0);
+\foreach \x in {0,2,4,6,8} {
+  \draw[black!18] (\x,.17) -- (\x,2.3);
+  \node[anchor=north,font=\scriptsize] at (\x,-.08) {\x};
+}
+\fill[black!58] (0,1.36) rectangle (8.045,1.86);
+\fill[lakegreen] (0,.42) rectangle (1.006,.92);
+\node[anchor=east] at (-.15,1.61) {Bloom off};
+\node[anchor=east] at (-.15,.67) {Bloom on};
+\node[anchor=west,font=\scriptsize\bfseries] at (8.08,1.61) {8.05 MiB};
+\node[anchor=west,font=\scriptsize\bfseries] at (1.04,.67) {1.01 MiB};
+\node[anchor=north,font=\scriptsize] at (4.2,-.48) {Physical input (MiB)};
+\end{tikzpicture}

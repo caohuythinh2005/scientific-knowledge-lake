@@ -1,0 +1,48 @@
+\chapter{Experimental method}
+
+\section{Workload and controls}
+The baseline constructs work--institution relationships from Silver authorships, joins them
+to Works and Institutions, and aggregates by publication year and country. Compare variants
+at the same snapshot IDs and pod resource limits. For matched experiments, compare joined
+row counts and the aggregate checksum before interpreting runtime. The repeated runners
+alternate the trial order and run untimed warm-up queries in the same Spark session.
+
+\begin{table}[H]
+\centering
+\caption{The five required systems experiments}
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}p{.36\linewidth}Y@{}}
+\toprule
+Experiment & Comparison & Evidence to report \\
+\midrule
+Join strategy & Sort-merge, broadcast of the institution projection, explicit repartition &
+Physical operators, exchanges, elapsed time, shuffle bytes, spill and peak task memory \\
+Skew mitigation & Baseline, adaptive skew split, deterministic key salting &
+Key frequency, final AQE plan, shuffle per task and p95/max task duration \\
+Scale-out & Nested cohorts at 1, 2 and 4 executors &
+Median time, throughput, strong speedup and executor efficiency \\
+Partitioning & Year versus year plus 32 work-ID buckets &
+Files and bytes pruned, small-file counts, shuffle and Trino latency when measured \\
+Fault recovery & Baseline and one active executor pod deletion &
+Loss detection, retried tasks or stages, runtime overhead and matching output \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Plan interpretation}
+Inspect the final adaptive plan before attributing a speedup to a join policy. A
+\texttt{BroadcastHashJoin} can remove the need to shuffle the large relation at that join
+boundary. An explicit repartition can reproduce exchanges already required by sort-merge.
+For skew, compare the maximum task duration to the median and inspect whether AQE actually
+split partitions. The peer workload pairs works within an institution with sampled peers, so
+large institutions can dominate the work. Spark SQL emits physical plans and stage metrics
+suited to these comparisons \cite{spark}.
+
+Use a fixed cohort to calculate strong scaling, with $S_p=T_1/T_p$ and $E_p=S_p/p$. Use actual
+input bytes or joined rows per executor to identify comparable weak-scaling points. Keep the
+Spark benchmark timing window separate from Kubernetes Job wall time, which can include
+scheduling, executor startup and warm-up.
+
+\begin{figure}[H]
+\centering\EvidenceImage{spark-dag.png}{28mm}{79mm}{Spark UI stage DAG and final physical plan for the matched join run}
+\caption{Evidence slot for the Spark execution plan and stage boundaries.}
+\end{figure}

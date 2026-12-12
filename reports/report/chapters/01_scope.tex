@@ -1,0 +1,46 @@
+\chapter{Research question and scope}
+
+\section{Problem statement}
+How can a distributed analytical platform efficiently process large-scale scholarly metadata to
+reveal research trends, collaboration patterns and citation structure? An OpenAlex work embeds
+multiple authorships and references. A single work can be associated with several institutions
+and countries. Flattening those lists into relationships supports multi-table queries, while
+frequent affiliations can concentrate work on a few Spark tasks.
+
+The course brief requires a reproducible OpenAlex subset of approximately 20--60 GB, curated
+tables for at least three entity types, substantial Spark joins, interactive queries and a
+research dashboard. It also requires physical-plan inspection and experiments on join strategy,
+skew, partitioning, scale-out and executor recovery \cite{course}. The full-scale workload in
+this report uses the locked 39.18 GB cohort. The smaller cohorts support controlled scale
+comparisons and the dashboard demonstration.
+
+\section{Analytics and primary artifacts}
+\begin{table}[H]
+\centering
+\caption{Analytical questions and corresponding Gold outputs}
+\begin{tabularx}{\linewidth}{@{}p{.38\linewidth}Y@{}}
+\toprule
+Question & Gold output \\
+\midrule
+How does publication activity change over time? & \Path{publications_by_topic}, \Path{topic_growth} \\
+How are citations distributed? & \Path{citation_distribution} \\
+Which institutions or countries publish and collaborate? &
+\Path{institution_output}, \Path{country_output}, \Path{institution_collaboration},
+\Path{country_collaboration} \\
+How does open-access coverage vary? & \Path{source_oa_trends} \\
+How do topics cite each other? & \Path{topic_citation_edges}, \Path{citation_network} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For the systems experiments, the representative workload derives distinct work--institution
+links, joins them with works and institutions, then aggregates by publication year and country.
+A citation edge provides a second analytical view of the same scholarly corpus. The full
+engineering assessment uses experiment measurements in addition to the functionality of these
+queries.
+
+\section{Counting rules in Gold}
+Country and institution outputs count each distinct work--group pair once. Collaboration counts
+an unordered pair once per shared work. Citation-topic edges are directed. Emerging-topic growth
+requires adjacent publication years, at least 20 works in the prior year and growth of 25\% or
+more. The open-access ratio divides the open work count by the count with known access status.
