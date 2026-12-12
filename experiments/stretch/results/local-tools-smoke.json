@@ -1,0 +1,63 @@
+{
+  "scope": "Local functional validation on the 16,000-work synthetic lab cohort",
+  "dataset_id": "synthetic-2025-01-02-ad17c8b6e74bdc722a4ff86e",
+  "silver_snapshot_ids": {
+    "work_citations": 6759555639667163690,
+    "works": 5399647005474876856
+  },
+  "graphframes_pagerank": {
+    "damping": 0.85,
+    "edges": 1605,
+    "graphframes_version": "0.11.0",
+    "iterations": 10,
+    "rank_sum": 1.0000000000000002,
+    "raw_rank_sum": 399.9999999999999,
+    "snapshot_id": 7523260668831086068,
+    "table": "skl_catalog.stretch.graphframes_pagerank_stretch_graphframes_pagerank_211537",
+    "total_runtime_seconds": 22.756701986989356,
+    "vertices": 400,
+    "trino_rows": 400,
+    "trino_rank_sum": 1.0000000000000002
+  },
+  "partition_evolution": {
+    "files_after": [
+      {
+        "bytes": 25240,
+        "bytes_in_filter_year": 3318,
+        "files": 8,
+        "files_in_filter_year": 1,
+        "path_checksum": "-21022908198118966920",
+        "rows": 8078,
+        "spec_id": 0
+      },
+      {
+        "bytes": 226877,
+        "bytes_in_filter_year": 28401,
+        "files": 256,
+        "files_in_filter_year": 32,
+        "path_checksum": "108608276944591574626",
+        "rows": 7922,
+        "spec_id": 1
+      }
+    ],
+    "files_before": [
+      {
+        "bytes": 25240,
+        "bytes_in_filter_year": 3318,
+        "files": 8,
+        "files_in_filter_year": 1,
+        "path_checksum": "-21022908198118966920",
+        "rows": 8078,
+        "spec_id": 0
+      }
+    ],
+    "filter_year": 2023,
+    "filter_year_rows": 2000,
+    "original_files_retained": true,
+    "rows_match": true,
+    "snapshot_after": 8717440386791836969,
+    "snapshot_before": 1850410606960865446,
+    "table": "skl_catalog.stretch.partition_evolution_stretch_partition_evolution_210854",
+    "total_runtime_seconds": 36.00016422399494
+  }
+}
