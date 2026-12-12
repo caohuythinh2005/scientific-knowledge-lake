@@ -7,6 +7,7 @@ from typing import Any
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as sf
+from pyspark.sql.window import Window
 
 from skl.analytics.research_metrics import INSTITUTIONAL_INPUTS, institution_join, work_institutions
 from skl.benchmarks.fault import ExecutorFault
@@ -20,10 +21,12 @@ VARIANTS = {
     "join_strategy": ("sort_merge", "broadcast", "repartition"),
     "scale_out": ("sort_merge",),
     "skew_mitigation": ("sort_merge", "aqe", "salted"),
-    "skew_peers": ("sort_merge", "aqe", "salted"),
+    "skew_peers": ("sort_merge", "aqe", "salted", "salted_hot"),
     "partitioning": ("year", "year_bucket"),
     "fault_tolerance": ("baseline", "executor_loss"),
 }
+# salted_hot salts only the keys that hold at least this share of the join rows.
+HOT_KEY_SHARE = 0.01
 
 
 def _inputs(inputs: dict[str, DataFrame]) -> tuple[DataFrame, DataFrame, DataFrame]:
@@ -63,13 +66,19 @@ def _join(
 
 
 def _peer_join(
-    inputs: dict[str, DataFrame], variant: str, peer_sample: int, salt_buckets: int = 16
+    inputs: dict[str, DataFrame],
+    variant: str,
+    peer_sample: int,
+    salt_buckets: int = 16,
+    hot_share: float = HOT_KEY_SHARE,
 ) -> DataFrame:
     """Compare every work with a sample of the works from the same institution.
 
     Both sides carry the institution key, so the cost of a key grows with the square of its rows
     and one dominant institution outweighs all others. AQE can split a skewed partition only when
     both join inputs come straight from a shuffle, so the country is broadcast before the shuffle.
+    salted copies the peers of every institution once per salt; salted_hot finds the institutions
+    holding at least hot_share of the links inside the timed query and copies only theirs.
     """
     works, links, institutions = _inputs(inputs)
     attributed = links.join(works, "work_id").join(sf.broadcast(institutions), "institution_id")
@@ -80,12 +89,24 @@ def _peer_join(
         .select("institution_id", sf.col("cited_by_count").alias("peer_citations"))
     )
     key = ["institution_id"]
-    if variant == "salted":
+    if variant in ("salted", "salted_hot"):
         # Seeded apart from the peer sample, whose hash is a multiple of peer_sample.
         salt = sf.pmod(sf.xxhash64("work_id", sf.lit(7)), sf.lit(salt_buckets)).cast("int")
-        attributed = attributed.withColumn("salt", salt)
         salts = sf.sequence(sf.lit(0), sf.lit(salt_buckets - 1))
-        peers = peers.withColumn("salt", sf.explode(salts))
+        if variant == "salted_hot":
+            counts = links.groupBy("institution_id").count()
+            hot = (
+                counts.withColumn("total", sf.sum("count").over(Window.partitionBy()))
+                .where(sf.col("count") >= sf.col("total") * sf.lit(hot_share))
+                .select("institution_id", sf.lit(True).alias("hot"))
+            )
+            attributed = attributed.join(sf.broadcast(hot), "institution_id", "left")
+            peers = peers.join(sf.broadcast(hot), "institution_id", "left")
+            is_hot = sf.coalesce(sf.col("hot"), sf.lit(False))
+            salt = sf.when(is_hot, salt).otherwise(sf.lit(0))
+            salts = sf.when(is_hot, salts).otherwise(sf.array(sf.lit(0)))
+        attributed = attributed.withColumn("salt", salt).drop("hot")
+        peers = peers.withColumn("salt", sf.explode(salts)).drop("hot")
         key.append("salt")
     return attributed.join(peers, key).select(
         "publication_year",
@@ -305,8 +326,10 @@ def run_benchmark(
         "trino_repetitions": trino_repetitions,
         "warmup_runs": warmup_runs,
     }
-    if variant == "salted":
+    if variant in ("salted", "salted_hot"):
         metadata["salt_buckets"] = salt_buckets
+    if variant == "salted_hot":
+        metadata["hot_key_share"] = HOT_KEY_SHARE
     if suite == "skew_peers":
         metadata["peer_sample"] = peer_sample
     config = {

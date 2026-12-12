@@ -6,11 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from skl.benchmarks.workloads import run_benchmark
+from skl.analytics.research_metrics import INSTITUTIONAL_INPUTS
+from skl.benchmarks.workloads import _peer_join, _result, run_benchmark
 from skl.config import Settings
 from skl.ingestion.fixture import generate_fixture
 from skl.jobs.pipeline import run_gold, run_silver
 from skl.utils.spark_session import build_spark_session
+from skl.utils.tables import pin_tables, read_pinned
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("SKL_SPARK_INTEGRATION"),
@@ -89,7 +91,7 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
     assert len(checksums) == 1
 
     peers = []
-    for variant in ("sort_merge", "aqe", "salted"):
+    for variant in ("sort_merge", "aqe", "salted", "salted_hot"):
         run_id = f"peers-{variant.replace('_', '-')}"
         run_benchmark(
             settings,
@@ -113,3 +115,17 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
         assert warmup == timed > 0
     assert {run["joined_rows"] for run in peers} == {25}  # 4 x 4 + 3 x 3
     assert len({run["checksum"] for run in peers}) == 1
+
+    # Both fixture institutions hold over 1% of the links; at a 50% share only the larger one
+    # (4 of 7) is salted, so the result must also hold when hot and normal keys are mixed.
+    spark = build_spark_session(settings=settings)
+    try:
+        prefix = "skl_catalog.silver"
+        inputs = read_pinned(
+            spark, prefix, pin_tables(spark, prefix, INSTITUTIONAL_INPUTS, subset.dataset_id)
+        )
+        row = _result(_peer_join(inputs, "salted_hot", 1, hot_share=0.5)).first()
+        assert row is not None
+        assert row.joined_rows == 25 and row.checksum == peers[0]["checksum"]
+    finally:
+        spark.stop()

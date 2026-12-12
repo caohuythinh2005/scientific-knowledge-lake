@@ -10,6 +10,7 @@
 - Benchmarks now wait for all requested executors (up to 300 s) before starting; `experiments/summarize.py` reports `registered_executors` and warns on a shortfall.
 - Added `skl benchmark --warmup-runs` (default 0; the Part 3 runners use 2): untimed runs in the same Spark session before the timed one. Results keep both `runtime_seconds` and `cold_runtime_seconds`; do not compare runs with different values.
 - Added suite `skew_peers` (`WORKLOAD=peers experiments/skew_mitigation/run.sh`): a join whose cost is dominated by one institution, with `--peer-sample` to bound it.
+- Added variant `salted_hot` to `skew_peers`: it finds the institutions holding at least 1% of the links inside the timed query and salts only those, so normal keys are not copied once per salt.
 - Added `tests/unit/test_experiment_runners.py`.
 
 ## 2026-12-07 — Pre-Deploy Readiness Check (`make cloud-check`), GKE GAR IAM Binding & Auto-Retry Push Loop

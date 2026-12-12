@@ -118,11 +118,21 @@ def test_skew_tuning_reaches_only_its_variant(cluster: Path) -> None:
 
 def test_peer_workload_selects_its_suite(cluster: Path) -> None:
     result = run(
-        cluster, "skew_mitigation", DATASET, DRY_RUN="true", WORKLOAD="peers", PEER_SAMPLE="256"
+        cluster,
+        "skew_mitigation",
+        DATASET,
+        DRY_RUN="true",
+        WORKLOAD="peers",
+        PEER_SAMPLE="256",
+        SALT_BUCKETS="32",
     )
+    for line in result.stdout.splitlines():
+        if line.startswith("[dry-run]"):
+            assert ("--salt-buckets 32" in line) == (" salted" in line)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.count("benchmark skew_peers ") == 9
-    assert result.stdout.count("--peer-sample 256") == 9
+    assert result.stdout.count("benchmark skew_peers ") == 12
+    assert result.stdout.count("--peer-sample 256") == 12
+    assert result.stdout.count("benchmark skew_peers salted_hot ") == 3
 
 
 def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None:

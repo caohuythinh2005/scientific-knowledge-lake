@@ -32,6 +32,11 @@ WORKLOAD=peers SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 PREFIX=peers-05gb \
 AQE measures skew in compressed bytes. Rows repeating one institution compress well, so a partition
 with 18 times the rows may be only a few times larger; that is why the thresholds are this low.
 
+The peers workload also runs `salted_hot`. `salted` copies the peers of every institution once
+per salt, which slows the tasks of normal keys. `salted_hot` counts the links per institution
+inside the timed query and salts only the institutions that hold at least 1 % of them; the other
+keys join unchanged.
+
 Use identical inputs and compare `sort_merge`, `aqe`, and `salted`. The profile ranks heavy
 author, institution, topic, and year keys and records their key-frequency distributions. The
 salted variant expands each institution into 16 keys and assigns work rows deterministically
