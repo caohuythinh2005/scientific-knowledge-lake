@@ -52,6 +52,7 @@ Entry point: `skl = "skl.cli:app"` (defined in `pyproject.toml`, Python 3.11+ / 
 | `scripts/kubernetes/spark_entry.py` | Container entry point invoked by `spark-submit` inside driver pods to dispatch `skl.cli`. |
 | `scripts/kubernetes/verify_cluster.sh` | End-to-end cluster health + synthetic Bronze/Silver/Gold + Trino check + optional 1-trial fault test (`--with-fault-test`). Writes `output/kubernetes/last-dataset.env`. |
 | `scripts/kubernetes/derive_cohort.py` | Helper for deriving nested scale cohorts. |
+| `scripts/kubernetes/validate_integrity.py` | Runs 43 Trino integrity/reconciliation checks on a Silver + Gold namespace pair (`--silver`, `--gold`, `--output`); exit 1 on any failure. |
 | `scripts/dev/setup.sh` | Slim workstation bootstrap: installs `kubectl`, delegates cloud CLI install to `scripts/providers/<cloud>/cli.sh`, bootstraps `.venv`. |
 | `scripts/dev/reset.sh` | Cleans `.venv`, caches, and delegates `--cli` uninstall to `scripts/providers/*/cli.sh`. |
 | `scripts/dev/smoke.sh` | Local Spark + Iceberg integration smoke test (`make smoke`). |

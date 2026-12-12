@@ -49,3 +49,7 @@ key/
 
 # Local AI agent instructions
 AGENTS.md
+
+# Claude Code local state and generated work reports
+.claude/
+REPORT_MEMBER2.md
