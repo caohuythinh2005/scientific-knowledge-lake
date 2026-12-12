@@ -120,3 +120,26 @@ def test_submit_rejects_invalid_job_name_and_missing_manifest(
     monkeypatch.setattr("sys.argv", ["submit.py", "openalex-bronze", "ingest"])
     with pytest.raises(SystemExit):
         submit.main()
+
+
+def test_submit_gold_mounts_discovered_sql(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A new Gold query reaches the driver without rebuilding the Spark image."""
+    submit = _load_submit_module()
+    query = "SELECT count(*) AS works FROM silver_works"
+    (tmp_path / "90_work_count.sql").write_text(query, encoding="utf-8")
+    submitted: list[dict[str, Any]] = []
+    monkeypatch.setattr(submit, "_submit", lambda doc, apply=False: submitted.append(doc))
+    monkeypatch.setattr(
+        "sys.argv",
+        ["submit.py", "--gold-sql-dir", str(tmp_path), "gold-test", "gold", "dataset", "gold-test"],
+    )
+    submit.main()
+
+    configmap, job = submitted
+    assert configmap["immutable"]
+    assert configmap["data"] == {"90_work_count.sql": query}
+    pod = job["spec"]["template"]["spec"]
+    assert pod["volumes"][0]["configMap"]["name"] == "gold-test-sql"
+    driver = pod["containers"][0]
+    assert driver["volumeMounts"][0]["readOnly"] is True
+    assert driver["args"][-2:] == ["--gold-sql-root", "/opt/skl/gold-sql"]

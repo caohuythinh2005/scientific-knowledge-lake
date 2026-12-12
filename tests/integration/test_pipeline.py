@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 
 import pytest
 
@@ -32,9 +33,23 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
     ddl = Path("sql/ddl")
     run_silver(settings, subset, "silver-fixture", "silver", ddl, bronze)
     run_gold(settings, subset, "gold-fixture", "silver", "gold", ddl)
+    gold_queries = tmp_path / "gold_queries"
+    copytree("sql/gold", gold_queries)
+    (gold_queries / "90_work_count.sql").write_text(
+        "SELECT count(*) AS work_count FROM silver_works\n", encoding="utf-8"
+    )
+    run_gold(settings, subset, "gold-extended", "silver", "gold", ddl, gold_queries)
+    evidence = tmp_path / "evidence"
+    initial = json.loads((evidence / "gold-fixture" / "metadata.json").read_text())
+    extended = json.loads((evidence / "gold-extended" / "metadata.json").read_text())
+    assert list(set(extended["snapshot_ids"]) - set(initial["snapshot_ids"])) == ["work_count"]
+    assert all(
+        extended["snapshot_ids"][name] == value for name, value in initial["snapshot_ids"].items()
+    )
 
     spark = build_spark_session(settings=settings)
     try:
+        assert spark.table("skl_catalog.gold.work_count").first()["work_count"] == 5
         counts = {
             "silver.works": 5,
             "silver.authors": 2,
@@ -47,6 +62,7 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
             "gold.country_collaboration": 2,
             "gold.institution_collaboration": 2,
             "gold.citation_network": 4,
+            "gold.institution_pairs": 2,
         }
         for table, expected in counts.items():
             assert spark.table(f"skl_catalog.{table}").count() == expected
@@ -57,6 +73,18 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
         )
         assert graph is not None and graph.incoming_cohort_citations == 2
         assert spark.table("skl_catalog.gold.source_oa_trends").where("oa_count > 0").count() == 2
+        # Serving tables carry display names, so dashboards never join Silver.
+        named = {
+            "institution_pairs": ("institution_collaboration", "institution_a"),
+            "citation_topic_pairs": ("topic_citation_edges", "citing_topic"),
+        }
+        for table, (edges, label) in named.items():
+            frame = spark.table(f"skl_catalog.gold.{table}")
+            assert frame.count() == spark.table(f"skl_catalog.gold.{edges}").count()
+            assert frame.where(f"{label} IS NULL").count() == 0
+        bands = spark.table("skl_catalog.gold.citation_bands")
+        assert bands.agg({"publication_count": "sum"}).first()[0] == 5
+        assert "Unknown" not in {row.citation_band for row in bands.collect()}
     finally:
         spark.stop()
 

@@ -7,9 +7,11 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo_dir"
 # shellcheck source=scripts/lib/common.sh
 source "$repo_dir/scripts/lib/common.sh"
+# shellcheck source=scripts/providers/gcp/project-config.sh
+source "$repo_dir/scripts/providers/gcp/project-config.sh"
 
 TAG="gcp-access"
-GCP_PROJECT=${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}
+GCP_PROJECT=${GCP_PROJECT:-}
 GCP_ZONE=${GCP_ZONE:-$(gcloud config get-value compute/zone 2>/dev/null || true)}
 if [[ -z "$GCP_ZONE" || "$GCP_ZONE" == "(unset)" ]]; then
   GCP_ZONE="us-central1-a"
@@ -35,7 +37,7 @@ Access Levels (for grant):
                Roles: roles/container.developer, roles/artifactregistry.reader
 
 Options:
-  --project ID   GCP project ID (default: GCP_PROJECT or active gcloud project)
+  --project ID   GCP project ID (default: GCP_PROJECT or local config, then active gcloud project)
   --level LEVEL  Access level for grant: ops (default) or dev
   --dry-run      Print planned gcloud IAM commands without modifying IAM
   -h, --help     Show this help message
@@ -99,6 +101,7 @@ case "$LEVEL" in
 esac
 
 skl_require_cmds "$TAG" gcloud
+GCP_PROJECT=$(skl_gcp_project "$GCP_PROJECT" "$repo_dir")
 
 if [[ -z "$GCP_PROJECT" || "$GCP_PROJECT" == "(unset)" ]]; then
   if [[ "$DRY_RUN" == true ]]; then

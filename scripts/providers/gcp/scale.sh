@@ -6,10 +6,12 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo_dir"
 # shellcheck source=scripts/lib/common.sh
 source "$repo_dir/scripts/lib/common.sh"
+# shellcheck source=scripts/providers/gcp/project-config.sh
+source "$repo_dir/scripts/providers/gcp/project-config.sh"
 
 TAG="gcp-scale"
 GKE_CLUSTER_NAME=${GKE_CLUSTER_NAME:-skl-gke}
-GCP_PROJECT=${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}
+GCP_PROJECT=${GCP_PROJECT:-}
 GCP_ZONE=${GCP_ZONE:-$(gcloud config get-value compute/zone 2>/dev/null || true)}
 if [[ -z "$GCP_ZONE" || "$GCP_ZONE" == "(unset)" ]]; then
   GCP_REGION_DEFAULT=$(gcloud config get-value compute/region 2>/dev/null || true)
@@ -35,7 +37,7 @@ Save compute cost between working sessions without deleting MinIO/Postgres data:
 
 Options:
   --name NAME       Cluster name (default: skl-gke)
-  --project ID      GCP project ID (default: GCP_PROJECT or active gcloud project)
+  --project ID      GCP project ID (default: GCP_PROJECT or local config, then active gcloud project)
   --zone ZONE       GCP compute zone (default: GCP_ZONE or us-central1-a)
   --node-pool NAME  GKE node pool name (default: auto-detected or default-pool)
   --nodes N         Node count for resume (default: saved count from pause, or 4)
@@ -104,6 +106,7 @@ while (($# > 0)); do
 done
 
 skl_require_cmds "$TAG" gcloud kubectl
+GCP_PROJECT=$(skl_gcp_project "$GCP_PROJECT" "$repo_dir")
 
 if [[ -z "$GCP_PROJECT" || "$GCP_PROJECT" == "(unset)" ]]; then
   if [[ "$DRY_RUN" == true ]]; then

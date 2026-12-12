@@ -24,11 +24,18 @@ def apply_ddl(spark: SparkSession, path: Path, catalog: str, namespace: str) -> 
             spark.sql(statement)
 
 
-def replace_rows(frame: DataFrame, table: str, dataset_id: str) -> None:
+def replace_rows(
+    frame: DataFrame,
+    table: str,
+    dataset_id: str,
+    *,
+    snapshot_properties: dict[str, str] | None = None,
+) -> None:
     """Overwrite every partition, including partitions now absent from the input."""
-    frame.writeTo(table).option("snapshot-property.skl.dataset-id", dataset_id).overwrite(
-        sf.lit(True)
-    )
+    writer = frame.writeTo(table).option("snapshot-property.skl.dataset-id", dataset_id)
+    for name, value in (snapshot_properties or {}).items():
+        writer.option(f"snapshot-property.{name}", value)
+    writer.overwrite(sf.lit(True))
 
 
 def pin_tables(
@@ -70,7 +77,9 @@ def write_with_plan(
     table: str,
     dataset_id: str,
     evidence: Artifacts,
+    *,
+    snapshot_properties: dict[str, str] | None = None,
 ) -> None:
     """Record the write input plan and atomically replace the table contents."""
     evidence.plan(f"{table.rsplit('.', 1)[-1]}.plan.txt", frame)
-    replace_rows(frame, table, dataset_id)
+    replace_rows(frame, table, dataset_id, snapshot_properties=snapshot_properties)
