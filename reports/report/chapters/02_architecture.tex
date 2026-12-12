@@ -1,0 +1,48 @@
+\chapter{Platform architecture}
+
+\begin{figure}[H]
+\centering\ArchitectureDiagram
+\caption{The ingestion and processing path publishes Iceberg tables that Trino queries through the catalog.}
+\label{fig:architecture}
+\end{figure}
+
+\section{Storage and processing}
+The downloader writes the selected compressed JSON Lines shards to the immutable
+\Path{openalex-raw} bucket. Spark reads explicit schemas and writes normalized Silver tables.
+Gold jobs resolve and pin the input snapshots before computing analytical marts. This keeps
+the input fixed during a comparison. Iceberg tracks the data files and the current table
+snapshot. The REST Catalog uses PostgreSQL for catalog state. MinIO stores table metadata
+and Parquet files \cite{iceberg}.
+
+Trino uses the Iceberg connector to resolve tables and read Parquet from MinIO. Superset sends
+queries to Trino as users change filters or open charts. The serving path can read published
+tables after the Spark driver has exited \cite{trino}.
+
+\section{Kubernetes deployment}
+\begin{table}[H]
+\centering
+\caption{Configured cloud service topology}
+\begin{tabularx}{\linewidth}{@{}p{.26\linewidth}Y@{}}
+\toprule
+Service & Deployment and persistent data \\
+\midrule
+MinIO & Four StatefulSet pods with a 64 GiB PVC request per pod \\
+PostgreSQL & One pod with a 5 GiB PVC request for Iceberg and Superset metadata \\
+Iceberg REST Catalog & One deployment for catalog requests \\
+Spark & A Kubernetes Job runs the driver and launches the configured executor pods \\
+Trino & One coordinator and two workers in separate deployments \\
+Superset & One deployment with a Trino connection and imported dashboard metadata \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The manifests request 261 GiB of persistent volumes for the standing platform. Actual usable
+object-storage capacity depends on MinIO redundancy and allocated volumes. The local k3d and
+Compose lab provides a reproducible functional check, and the GKE configuration provides the
+cloud execution environment for distributed measurements. Record the observed node pool,
+machine type and per-job pod resources beside the final measurements.
+
+\begin{figure}[H]
+\centering\EvidenceImage{gke-topology.png}{23mm}{68mm}{GKE node and pod inventory for the experiment session}
+\caption{Deployment evidence to attach to the final report.}
+\end{figure}

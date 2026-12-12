@@ -87,3 +87,29 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
         elif variant == "sort_merge":
             assert "SortMergeJoin" in plan
     assert len(checksums) == 1
+
+    peers = []
+    for variant in ("sort_merge", "aqe", "salted"):
+        run_id = f"peers-{variant.replace('_', '-')}"
+        run_benchmark(
+            settings,
+            subset,
+            run_id,
+            "skew_peers",
+            variant,
+            "silver",
+            4,
+            2023,
+            warmup_runs=1,
+            peer_sample=1,
+        )
+        peers.append(json.loads((tmp_path / "evidence" / run_id / "result.json").read_text()))
+        assert peers[-1]["cold_runtime_seconds"] > 0
+        stages = json.loads((tmp_path / "evidence" / run_id / "metrics.json").read_text())["stages"]
+        warmup, timed = (
+            sum(stage["input_rows"] for stage in stages if name in stage["groups"])
+            for name in ("warmup", "benchmark")
+        )
+        assert warmup == timed > 0
+    assert {run["joined_rows"] for run in peers} == {25}  # 4 x 4 + 3 x 3
+    assert len({run["checksum"] for run in peers}) == 1

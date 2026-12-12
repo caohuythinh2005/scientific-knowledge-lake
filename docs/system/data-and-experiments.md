@@ -64,21 +64,37 @@ Representative multi-table distributed workload: 3-table join (`works` ⋈ `work
 | :--- | :--- | :--- | :--- |
 | `join_strategy` | `sort_merge`, `broadcast`, `repartition` | `experiments/join_strategy/run.sh` | Catalyst operators, shuffle exchanges, wall time, shuffle read/write, execution memory, spill |
 | `scale_out` | `sort_merge` (across 5 / 20 / 40 GB × 1 / 2 / 4 executors) | `experiments/scale_out/run.sh` | Throughput (rows/s & bytes/s), strong/weak speedup, parallel efficiency |
-| `skew_mitigation` | `sort_merge`, `aqe`, `salted` (16 deterministic salt buckets) | `experiments/skew_mitigation/run.sh` | Heavy-key skew profile, task duration percentiles (p50/p95/p99/max), straggler ratio |
+| `skew_mitigation` | `sort_merge`, `aqe`, `salted` (16 deterministic salt buckets by default; AQE thresholds and bucket count are options) | `experiments/skew_mitigation/run.sh` | Heavy-key skew profile, task duration percentiles (p50/p95/p99/max), straggler ratio |
+| `skew_peers` | `sort_merge`, `aqe`, `salted` | `WORKLOAD=peers experiments/skew_mitigation/run.sh` | Same metrics on a join with quadratic per-key cost, where one institution dominates |
 | `partitioning` | `year`, `year_bucket` (year + 32 `work_id` buckets) | `experiments/partitioning/run.sh` | Partition pruning ratio, small files (<32 MiB), Spark shuffle, optional Trino latency (`--trino-repetitions`) |
 | `fault_tolerance` | `baseline`, `executor_loss` (requires `--baseline-id` & `SKL_EXECUTORS >= 2`) | `experiments/fault_tolerance/run.sh` | Mid-shuffle executor pod kill (`ExecutorFault`), detection/recovery time, retried stages/tasks, exact checksum equality |
 
 ---
 
-## 5. Run Evidence Contract (`s3://openalex-lakehouse/evidence/<run_id>/`)
+## 5. Optional Stretch Experiments
 
-Every Silver, Gold, and Benchmark run writes immutable verification artifacts:
+Run `skl stretch <suite> <dataset_id> <run_id> --silver-namespace <namespace>` or submit the
+same command as a Kubernetes Spark Job. Each suite pins the Silver tables it reads.
+PageRank and Bloom filter runs write their own Iceberg table in the `stretch` namespace.
+
+| Suite | Workload and evidence |
+| :--- | :--- |
+| `pagerank` | Select a bounded set of works with the most incoming citations, rank the induced graph with dangling-rank redistribution, and record graph size, score mass, convergence, and output snapshot. |
+| `approximate` | Compare exact distinct author counts and HyperLogLog++ for works in one publication year. Retain error, timed repetitions, plans, and Spark task metrics by job group. |
+| `data-skipping` | Materialize a hash-distributed Parquet table with work-ID Bloom filters. Compare equality scans over the same snapshot with the Trino reader flag disabled and enabled, verify matching results, and retain physical scan statistics and Trino plans. |
+
+See [the stretch experiment guide](../../experiments/stretch/README.md) for job commands and
+measurement interpretation.
+
+## 6. Run Evidence Contract (`s3://openalex-lakehouse/evidence/<run_id>/`)
+
+Every Silver, Gold, benchmark, and stretch run writes immutable verification artifacts:
 - `subset.json` — exact `LockedSubset` manifest & dataset ID.
 - `metadata.json` — input/output namespaces and pinned Iceberg snapshot IDs.
 - `spark.json` — effective Spark configuration, executor count, pod CPU/RAM limits.
 - `*plan*.txt` — Spark Catalyst initial and executed `EXPLAIN FORMATTED` physical plans.
 - `metrics.json` — stage DAG, attempt-level metrics, Iceberg SQL scan metrics, shuffle/spill bytes, executor removal telemetry.
-- `result.json` — (benchmarks) wall time, joined rows, throughput, and aggregate output checksum.
+- `result.json` — suite results and measurements. Baseline benchmarks include joined rows, throughput, and aggregate output checksum. Stretch runs include graph statistics, approximation errors, or paired scan statistics.
 - `raw_logs/` — (optional, when `SKL_KEEP_SPARK_EVENT_LOGS=true`) full Spark event logs for History Server playback.
 
 Summarize completed runs locally with:

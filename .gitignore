@@ -50,6 +50,25 @@ key/
 # Local AI agent instructions
 AGENTS.md
 
+# Local documentation
+/docs/
+
+# Report working files
+/reports/thong_tin.md
+/reports/**/*.aux
+/reports/**/*.bbl
+/reports/**/*.blg
+/reports/**/*.fdb_latexmk
+/reports/**/*.fls
+/reports/**/*.lof
+/reports/**/*.log
+/reports/**/*.lot
+/reports/**/*.nav
+/reports/**/*.out
+/reports/**/*.snm
+/reports/**/*.toc
+/reports/**/*.vrb
+
 # Claude Code local state and generated work reports
 .claude/
 REPORT_MEMBER2.md

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 NAMESPACE = "skl-platform"
-SPARK_COMMANDS = {"silver", "gold", "benchmark"}
+SPARK_COMMANDS = {"silver", "gold", "benchmark", "stretch"}
 
 
 def _positive_env(name: str, default: int) -> int:

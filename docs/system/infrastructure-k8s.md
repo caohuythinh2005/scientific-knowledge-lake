@@ -68,7 +68,7 @@ All internal services are `ClusterIP` (no public LoadBalancers exposed by defaul
 > **MinIO Capacity Note:** A 4-pod single-drive-per-pod MinIO StatefulSet uses default erasure parity (`EC:2`), giving roughly **~128 GiB effective usable space** out of 256 GiB nominal. That comfortably fits one 39.18 GB compressed Bronze cohort + Silver/Gold Parquet + evidence. If storing multiple large cohorts simultaneously (e.g., 5 GB + 20 GB + 40 GB + layout copies), expand the `volumeClaimTemplates` storage in `infra/k8s/minio/minio.yaml` (e.g., `128Gi` per pod → `512 GiB` nominal / `~256 GiB` usable) before deploying.
 
 ### Spark Job Footprint (`scripts/kubernetes/submit.py`)
-Spark jobs run as ephemeral `batch/v1` Jobs (`backoffLimit: 0`, ServiceAccount `skl-spark` from `infra/k8s/spark/rbac.yaml`):
+Silver, Gold, benchmark, and stretch Spark jobs run as ephemeral `batch/v1` Jobs (`backoffLimit: 0`, ServiceAccount `skl-spark` from `infra/k8s/spark/rbac.yaml`):
 
 | Spark Configuration | Driver Pod | Executor Pods | Total Added Requests | Fits `--trial` (12 vCPU / 48 GiB)? | Fits Standard (16 vCPU / 64 GiB)? |
 | :--- | :--- | :--- | :--- | :---: | :---: |
@@ -85,6 +85,6 @@ Spark jobs run as ephemeral `batch/v1` Jobs (`backoffLimit: 0`, ServiceAccount `
 - Secrets template: `infra/k8s/platform-secrets.yaml.example` (never commit `infra/k8s/platform-secrets.local.yaml`, gitignored).
 - `scripts/kubernetes/deploy.sh --auto-secrets` (invoked by `make cloud-deploy`) auto-generates 3 Kubernetes Secrets (`skl-storage`, `skl-postgres`, `skl-superset`) with cryptographically random credentials (`chmod 600`).
 - Local UI access via port-forward:
-  - **Superset:** `kubectl -n skl-platform port-forward svc/superset 18088:8088` → `http://127.0.0.1:18088`
+  - **Superset on Kubernetes:** `scripts/kubernetes/superset.sh` starts at `127.0.0.1:18089` and prints the URL for the existing OpenAlex 5 GB dashboard. On Linux it uses `ss` and `ps` to replace a matching Superset tunnel owned by the current user or choose the next available port if another listener occupies the requested port. Use `--dashboard <slug>` for another imported dashboard, `--port <port>` to change the starting port, and `--credentials` to retrieve the deployed admin login. Select the target kubeconfig context before running the script. The helper waits for an available Superset deployment before replacing a tunnel and reports pod status when the rollout is unavailable. The Compose lab uses port `18088`.
   - **MinIO Console:** `kubectl -n skl-platform port-forward svc/minio 19001:9001` → `http://127.0.0.1:19001`
   - **Trino UI:** `kubectl -n skl-platform port-forward svc/trino 18080:8080` → `http://127.0.0.1:18080`

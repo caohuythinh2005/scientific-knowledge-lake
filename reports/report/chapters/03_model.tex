@@ -1,0 +1,41 @@
+\chapter{Cohort selection and table design}
+
+\section{Deterministic shard selection}
+The planner ranks file keys by \texttt{SHA-256(seed, key)} within each OpenAlex entity and takes a prefix
+under its byte budget. The main recipe targets 40 GB and weights Works at 85\%, Authors at 12\%,
+and Institutions, Topics and Sources at 1\% each. The lock records the exact keys, lengths, ETags
+and release date. A byte-length check and SHA-256 accompany ingestion. The fixed release and
+ranking permit nested smaller cohorts for scale experiments \cite{openalex}.
+
+\begin{table}[H]
+\centering
+\caption{Input cohorts and confirmed publication state}
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}p{.28\linewidth}Y@{}}
+\toprule
+Cohort & Compressed size & Confirmed state \\
+\midrule
+Nominal 5 GB & \Placeholder{exact lock size} & Bronze, Silver and Gold complete. Cloud dashboard query checked. \\
+Nominal 20 GB & \Placeholder{exact lock size} & Bronze and Silver complete. \Placeholder{Gold run ID or final status}. \\
+Main release cohort & 39.18 GB, 355 shards & Bronze and Silver complete. \Placeholder{Gold run ID or final status}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The main lock contains 95 Works, 35 Authors, 83 Institutions, 6 Topics and 136 Sources shards
+from the October 14, 2026 release. These are file counts. The study interprets trends within
+the selected cohort and reports its coverage separately from global OpenAlex counts.
+
+\section{Silver entities and relationships}
+\begin{figure}[H]
+\centering\SilverDiagram
+\caption{Logical Silver entity relationships. Roles on the citation bridge distinguish the citing and cited work.}
+\label{fig:erd}
+\end{figure}
+
+\Path{works}, \Path{authors}, \Path{institutions}, \Path{topics} and \Path{sources} use normalized
+OpenAlex IDs. Silver retains embedded author, institution, topic and source references when an
+independently selected entity shard lacks a full record. It deduplicates citation edges, excludes
+self-edges and keeps cited endpoints inside the cohort. The \Path{works} table partitions by
+publication year. \Path{work_authorships} and \Path{work_topics} bucket by work ID. The
+citation bridge partitions by citing year. A bucket layout controls file placement and can
+influence reads. The observed Spark physical plan determines shuffle behavior.

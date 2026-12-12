@@ -1,0 +1,42 @@
+\chapter{Reproducibility and conclusions}
+
+\section{Reproduce the demonstration}
+\begin{enumerate}
+  \item Select the project kubeconfig context, deploy the platform and select the locked dataset.
+    Use \Path{scripts/kubernetes/submit.py} for ingest, Silver and Gold jobs.
+  \item Run baseline experiments against the matching Silver namespace. Save the dataset ID,
+    snapshot IDs, run IDs and Spark resource settings together.
+  \item Collect \Path{metadata.json}, \Path{spark.json}, formatted plans, \Path{metrics.json}
+    and \Path{result.json} for every run. Use \Path{experiments/summarize.py} with the completed
+    baseline run IDs and keep the aggregate checksums alongside the comparison.
+  \item Open the Superset dashboard for the Gold schema and change the publication-year filter.
+    Check the corresponding Trino result and capture the dashboard with its cohort context.
+\end{enumerate}
+
+\section{Run cross-reference}
+\begin{table}[H]
+\centering
+\caption{Run prefixes observed in the GKE inventory}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}YYY@{}}
+\toprule
+Series & Nominal 5 GB & Nominal 20 GB & Main 39 GB \\
+\midrule
+Join strategy & \Path{join5-12112127} & \Path{join20-12120442} & \Path{join39-12120442} \\
+Skew peers & \Path{peers5-12120442} & \Path{peers20-12120442} & \Path{peers39-12120442} \\
+Scale-out & \Path{scale5-12111845} & \Path{scale20-12120442} & \Path{scale39-12120442} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Partitioning measured rounds use prefix \Path{part-12091958-r}. The observed smoke
+fault-recovery pair uses prefix \Path{smoke-160808-ft}. Each run identifies its own data snapshot
+and hardware settings in the evidence. \Placeholder{final evidence export location, source revision
+and dashboard demo recording}.
+
+\section{Conclusions and limits}
+The lakehouse exposes publication, collaboration, open-access and citation analyses over
+reproducible OpenAlex cohorts. The 5 GB cloud dashboard verifies the serving path, and the
+larger Silver cohorts provide inputs for the systems comparisons. The synthetic runs establish
+that the three stretch implementations produce inspectable outputs. The quantitative systems
+conclusion depends on matching the completed GKE runs to their output checksums, physical
+plans and metrics. \Placeholder{final evidence-backed conclusions for the five systems experiments}.

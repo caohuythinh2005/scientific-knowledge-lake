@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-12 — Optional OpenAlex experiments
+- Added `skl stretch` and Kubernetes submission for bounded citation PageRank, exact versus HyperLogLog++ author counts, and Trino Parquet Bloom filter comparisons against pinned Iceberg snapshots.
+- The Superset helper checks deployment availability and reports pod scheduling status before it opens or replaces a local tunnel.
+
+## 2026-12-12 — Kubernetes Superset access
+- Added `scripts/kubernetes/superset.sh` to forward the selected cluster's Superset service to a localhost port and print the chosen dashboard URL. The default targets the existing OpenAlex 5 GB dashboard, with an explicit option to print the deployed admin credentials.
+- The Superset helper replaces a matching local tunnel owned by the caller and moves to the next available port when another listener occupies the requested port.
+
+## 2026-12-11 — Part 3: multi-trial join, skew and scale-out runners
+- Added `experiments/lib/trials.sh` and rewrote `experiments/{join_strategy,skew_mitigation,scale_out}/run.sh`: `REPS` rotated rounds, stop on the first failed Job, resume with the same `PREFIX`, and a multi-cohort executor matrix.
+- Added `skl benchmark` options `--skew-threshold`, `--skew-factor`, `--advisory-size` (AQE) and `--salt-buckets`; defaults are unchanged. Needs a rebuilt Spark image.
+- Benchmarks now wait for all requested executors (up to 300 s) before starting; `experiments/summarize.py` reports `registered_executors` and warns on a shortfall.
+- Added `skl benchmark --warmup-runs` (default 0; the Part 3 runners use 2): untimed runs in the same Spark session before the timed one. Results keep both `runtime_seconds` and `cold_runtime_seconds`; do not compare runs with different values.
+- Added suite `skew_peers` (`WORKLOAD=peers experiments/skew_mitigation/run.sh`): a join whose cost is dominated by one institution, with `--peer-sample` to bound it.
+- Added `tests/unit/test_experiment_runners.py`.
+
 ## 2026-12-10 — Part 2: 5 GB cohort automation, integrity validator, multi-trial partitioning harness
 - Added `configs/scale/05gb.lock.json` (OpenAlex release 2026-10-14, 74 shards, 4.21 GB compressed, dataset `openalex-2026-10-14-9f8e156f9d113d7771c5d717`) generated with `skl plan --recipe configs/scale/05gb.json`.
 - Added `experiments/partitioning/prepare_05gb.sh`: lock (if missing) -> Bronze ingest -> Silver `silver_05gb` -> Gold `gold_05gb` as polled Kubernetes Jobs (fails fast on a failed Job); writes `output/kubernetes/cohort-05gb.env`.
@@ -11,8 +27,6 @@
 - Added `scripts/kubernetes/validate_integrity.py` (+ `tests/unit/test_validate_integrity.py`): 43 Trino checks (non-empty tables, unique entity keys, 9 foreign keys, citation sanity, Gold-vs-Silver reconciliation, Gold rule checks). Exit code 1 on any failure.
 - Measured results on the 5 GB cohort: `docs/results/partitioning-5gb.md`.
 - `.gitignore`: added `.claude/` and `REPORT_MEMBER2.md`.
-
----
 
 ## 2026-12-07 — Pre-Deploy Readiness Check (`make cloud-check`), GKE GAR IAM Binding & Auto-Retry Push Loop
 - Added `scripts/providers/gcp/join.sh` (`scripts/cloud.sh join --project <ID>`) for 1-command teammate onboarding (auth, kubeconfig, and automatic latest-tag `output/images.env` sync) and documented cloud workflow in `README.md`.
