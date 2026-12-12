@@ -1,0 +1,109 @@
+{
+  "scope": "Local synthetic lab functional measurements",
+  "dataset_id": "synthetic-2025-01-02-ad17c8b6e74bdc722a4ff86e",
+  "compressed_input_bytes": 1701287,
+  "spark_version": "3.5.10",
+  "spark_master": "local[2]",
+  "trino_version": "476",
+  "silver_snapshot_ids": {
+    "work_citations": 6759555639667163690,
+    "work_authorships": 7829011230733647351,
+    "works": 5399647005474876856
+  },
+  "pagerank": {
+    "vertices": 400,
+    "edges": 1605,
+    "iterations": 10,
+    "damping": 0.85,
+    "rank_sum": 0.999999999999998,
+    "last_l1_change": 0.005317882642553041,
+    "snapshot_id": 7694481367166927789
+  },
+  "approximate": {
+    "year": 2023,
+    "rsd": 0.05,
+    "absolute_error": 8,
+    "relative_error": 0.013333333333333334,
+    "measurements": {
+      "exact": [
+        {
+          "authors": 600,
+          "runtime_seconds": 0.42098695000458974
+        },
+        {
+          "authors": 600,
+          "runtime_seconds": 0.3236923439981183
+        }
+      ],
+      "hll": [
+        {
+          "authors": 608,
+          "runtime_seconds": 0.47371124499477446
+        },
+        {
+          "authors": 608,
+          "runtime_seconds": 0.3772620020026807
+        }
+      ]
+    }
+  },
+  "data_skipping": {
+    "table_snapshot_id": 7533868178879928271,
+    "layout": {
+      "bytes": 8436423,
+      "files": 8
+    },
+    "probe_work_id": "W6488",
+    "output_match": true,
+    "measurements": {
+      "bloom_off": [
+        {
+          "runtime_seconds": 0.11245306600176264,
+          "physical_input_bytes": 8436423,
+          "processed_rows": 16000,
+          "rows": [
+            [
+              1,
+              2021
+            ]
+          ]
+        },
+        {
+          "runtime_seconds": 0.10387863499636296,
+          "physical_input_bytes": 8436423,
+          "processed_rows": 16000,
+          "rows": [
+            [
+              1,
+              2021
+            ]
+          ]
+        }
+      ],
+      "bloom_on": [
+        {
+          "runtime_seconds": 0.163182828007848,
+          "physical_input_bytes": 1054662,
+          "processed_rows": 2030,
+          "rows": [
+            [
+              1,
+              2021
+            ]
+          ]
+        },
+        {
+          "runtime_seconds": 0.0864350110059604,
+          "physical_input_bytes": 1054662,
+          "processed_rows": 2030,
+          "rows": [
+            [
+              1,
+              2021
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

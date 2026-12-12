@@ -11,7 +11,7 @@ Entry point: `skl = "skl.cli:app"` (defined in `pyproject.toml`, Python 3.11+ / 
 | Module | Responsibility | Key Symbols / Contracts |
 | :--- | :--- | :--- |
 | `src/skl/config.py` | Centralized Pydantic settings loaded from `SKL_*` env vars and `.env`. | `Settings`, `get_settings()` |
-| `src/skl/cli.py` | Typer CLI exposing all pipeline & benchmark commands. | `show-config`, `plan`, `ingest`, `fixture`, `publish-fixture`, `silver`, `gold`, `benchmark` |
+| `src/skl/cli.py` | Typer CLI exposing all pipeline & benchmark commands. | `show-config`, `plan`, `ingest`, `fixture`, `publish-fixture`, `silver`, `gold`, `benchmark`, `stretch` |
 | `src/skl/ingestion/openalex_downloader.py` | Deterministic subset selection from OpenAlex S3 manifests and immutable Bronze upload with SHA-256 verification. | `ENTITIES`, `SubsetSpec`, `LockedSubset`, `resolve_subset()`, `ingest_subset()`, `fetch_subset()` |
 | `src/skl/ingestion/fixture.py` | Tiny 5-work deterministic synthetic snapshot for unit/smoke tests. | `generate_fixture()` |
 | `src/skl/ingestion/synthetic.py` | Scalable synthetic cohort generator (default 16,000 works, fixed seed) for lab & cluster smoke tests. | `generate_demo()` |
@@ -20,6 +20,8 @@ Entry point: `skl = "skl.cli:app"` (defined in `pyproject.toml`, Python 3.11+ / 
 | `src/skl/analytics/research_metrics.py` | Distributed multi-table joins and graph aggregations producing the 10 Gold Iceberg tables. | `INSTITUTIONAL_INPUTS`, `work_institutions()`, `institution_join()`, `compute_metrics()` |
 | `src/skl/jobs/pipeline.py` | End-to-end orchestration for Silver and Gold Spark jobs with snapshot pinning and evidence recording. | `run_silver()`, `run_gold()` |
 | `src/skl/benchmarks/workloads.py` | Benchmark harness implementing all 5 experiment suites and variants with deterministic checksums. | `VARIANTS`, `run_benchmark()` |
+| `src/skl/analytics/pagerank.py` | Bounded PageRank over a deterministic induced citation graph. | `citation_pagerank()` |
+| `src/skl/benchmarks/stretch.py` | Pinned Silver experiments for PageRank, approximate author counts, and Parquet Bloom filters. | `run_stretch()` |
 | `src/skl/benchmarks/fault.py` | Kubernetes executor pod fault injector (kills one executor pod mid-shuffle and records telemetry). | `ExecutorFault` |
 | `src/skl/utils/spark_session.py` | Single `SparkSession` factory configuring Iceberg REST catalog, `S3FileIO`, S3A credentials, and experiment overrides. | `build_spark_session()` |
 | `src/skl/utils/spark_metrics.py` | Context manager wrapping Spark execution to capture stage DAGs, task metrics, shuffle/spill, memory, and optional event logs. | `measured_session()` |
@@ -48,7 +50,8 @@ Entry point: `skl = "skl.cli:app"` (defined in `pyproject.toml`, Python 3.11+ / 
 | Script | Purpose |
 | :--- | :--- |
 | `scripts/kubernetes/deploy.sh` | Unified K8s deployment for any cluster (`--images-env`, `--auto-secrets`, `--wait`, `--dry-run`, Kustomize image overlay). |
-| `scripts/kubernetes/submit.py` | Submit `ingest`, `publish-fixture`, `silver`, `gold`, or `benchmark` Kubernetes Jobs with explicit Spark driver/executor CPU & RAM. |
+| `scripts/kubernetes/superset.sh` | Forward Superset from the current kubeconfig context, replace a matching tunnel or select a free local port, and print the dashboard URL or admin credentials on request. |
+| `scripts/kubernetes/submit.py` | Submit `ingest`, `publish-fixture`, `silver`, `gold`, `benchmark`, or `stretch` Kubernetes Jobs with explicit Spark driver/executor CPU & RAM. |
 | `scripts/kubernetes/spark_entry.py` | Container entry point invoked by `spark-submit` inside driver pods to dispatch `skl.cli`. |
 | `scripts/kubernetes/verify_cluster.sh` | End-to-end cluster health + synthetic Bronze/Silver/Gold + Trino check + optional 1-trial fault test (`--with-fault-test`). Writes `output/kubernetes/last-dataset.env`. |
 | `scripts/kubernetes/derive_cohort.py` | Helper for deriving nested scale cohorts. |

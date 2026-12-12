@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-12 — Optional OpenAlex experiments
+- Added `skl stretch` and Kubernetes submission for bounded citation PageRank, exact versus HyperLogLog++ author counts, and Trino Parquet Bloom filter comparisons against pinned Iceberg snapshots.
+- The Superset helper checks deployment availability and reports pod scheduling status before it opens or replaces a local tunnel.
+
+## 2026-12-12 — Kubernetes Superset access
+- Added `scripts/kubernetes/superset.sh` to forward the selected cluster's Superset service to a localhost port and print the chosen dashboard URL. The default targets the existing OpenAlex 5 GB dashboard, with an explicit option to print the deployed admin credentials.
+- The Superset helper replaces a matching local tunnel owned by the caller and moves to the next available port when another listener occupies the requested port.
+
 ## 2026-12-11 — Part 3: multi-trial join, skew and scale-out runners
 - Added `experiments/lib/trials.sh` and rewrote `experiments/{join_strategy,skew_mitigation,scale_out}/run.sh`: `REPS` rotated rounds, stop on the first failed Job, resume with the same `PREFIX`, and a multi-cohort executor matrix.
 - Added `skl benchmark` options `--skew-threshold`, `--skew-factor`, `--advisory-size` (AQE) and `--salt-buckets`; defaults are unchanged. Needs a rebuilt Spark image.

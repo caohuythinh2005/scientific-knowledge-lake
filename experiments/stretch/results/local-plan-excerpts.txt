@@ -1,0 +1,17 @@
+Spark PageRank iteration
++- SortMergeJoin LeftOuter (27)
++- BroadcastHashJoin Inner BuildLeft (21)
+
+Spark exact distinct
+Functions [1]: [partial_count(distinct author_id#79)]
+Functions [1]: [count(distinct author_id#79)]
+
+Spark HyperLogLog++
+Functions [1]: [partial_approx_count_distinct(author_id#79, 0.05, 0, 0)]
+Functions [1]: [approx_count_distinct(author_id#79, 0.05, 0, 0)]
+
+Trino Bloom filter off
+Input: 16000 rows (165.95kB), Filtered: 99.99%, Physical input: 8.05MB, Physical input time: 2.18ms, Splits: 8, Splits generation wait time: 7.51ms
+
+Trino Bloom filter on
+Input: 2030 rows (25.37kB), Filtered: 99.95%, Physical input: 1.01MB, Physical input time: 244.63us, Splits: 8, Splits generation wait time: 8.36ms
