@@ -68,16 +68,16 @@ def _peer_join(
     """Compare every work with a sample of the works from the same institution.
 
     Both sides carry the institution key, so the cost of a key grows with the square of its rows
-    and one dominant institution outweighs all others.
+    and one dominant institution outweighs all others. AQE can split a skewed partition only when
+    both join inputs come straight from a shuffle, so the country is broadcast before the shuffle.
     """
     works, links, institutions = _inputs(inputs)
-    attributed = links.join(works, "work_id")
+    attributed = links.join(works, "work_id").join(sf.broadcast(institutions), "institution_id")
     sample = sf.pmod(sf.xxhash64("work_id"), sf.lit(peer_sample)) == 0
     peers = (
         links.where(sample)
         .join(works.where(sample), "work_id")
         .select("institution_id", sf.col("cited_by_count").alias("peer_citations"))
-        .join(institutions, "institution_id")
     )
     key = ["institution_id"]
     if variant == "salted":
