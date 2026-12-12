@@ -20,6 +20,14 @@
 - Added suite `skew_peers` (`WORKLOAD=peers experiments/skew_mitigation/run.sh`): a join whose cost is dominated by one institution, with `--peer-sample` to bound it.
 - Added `tests/unit/test_experiment_runners.py`.
 
+## 2026-12-10 — Part 2: 5 GB cohort automation, integrity validator, multi-trial partitioning harness
+- Added `configs/scale/05gb.lock.json` (OpenAlex release 2026-10-14, 74 shards, 4.21 GB compressed, dataset `openalex-2026-10-14-9f8e156f9d113d7771c5d717`) generated with `skl plan --recipe configs/scale/05gb.json`.
+- Added `experiments/partitioning/prepare_05gb.sh`: lock (if missing) -> Bronze ingest -> Silver `silver_05gb` -> Gold `gold_05gb` as polled Kubernetes Jobs (fails fast on a failed Job); writes `output/kubernetes/cohort-05gb.env`.
+- Rewrote `experiments/partitioning/run.sh`: one warm-up pair plus `REPS` (default 3) measured pairs, variants alternated; optional `SUMMARIZE=true`.
+- Added `scripts/kubernetes/validate_integrity.py` (+ `tests/unit/test_validate_integrity.py`): 43 Trino checks (non-empty tables, unique entity keys, 9 foreign keys, citation sanity, Gold-vs-Silver reconciliation, Gold rule checks). Exit code 1 on any failure.
+- Measured results on the 5 GB cohort: `docs/results/partitioning-5gb.md`.
+- `.gitignore`: added `.claude/` and `REPORT_MEMBER2.md`.
+
 ## 2026-12-07 — Pre-Deploy Readiness Check (`make cloud-check`), GKE GAR IAM Binding & Auto-Retry Push Loop
 - Added `scripts/providers/gcp/join.sh` (`scripts/cloud.sh join --project <ID>`) for 1-command teammate onboarding (auth, kubeconfig, and automatic latest-tag `output/images.env` sync) and documented cloud workflow in `README.md`.
 - Added `scripts/providers/gcp/access.sh` (invoked via `scripts/cloud.sh access grant|revoke|list`) to manage least-privilege teammate Gmail IAM roles (`--level ops|dev`) without granting Billing or Owner access.

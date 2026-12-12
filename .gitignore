@@ -68,3 +68,7 @@ AGENTS.md
 /reports/**/*.snm
 /reports/**/*.toc
 /reports/**/*.vrb
+
+# Claude Code local state and generated work reports
+.claude/
+REPORT_MEMBER2.md
