@@ -1,5 +1,5 @@
 table_name: country_output
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: 8bc06810-db1f-583d-b3ae-1c8cca8f58aa
@@ -27,3 +27,4 @@ metrics:
 - metric_name: publications
   verbose_name: Publications
   expression: SUM(publication_count)
+sql: null

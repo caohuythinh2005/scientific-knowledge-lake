@@ -1,5 +1,5 @@
 table_name: institution_pairs
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: 1682a2e6-fc10-5204-91f2-328e0c1532e7
@@ -33,7 +33,4 @@ metrics:
 - metric_name: collaborations
   verbose_name: Shared works
   expression: SUM(collaboration_count)
-sql: SELECT e.publication_year, a.display_name AS institution_a, b.display_name AS institution_b,
-  e.collaboration_count FROM iceberg.gold.institution_collaboration AS e JOIN iceberg.silver.institutions
-  AS a ON e.institution_id_a = a.institution_id JOIN iceberg.silver.institutions AS b ON e.institution_id_b
-  = b.institution_id
+sql: null
