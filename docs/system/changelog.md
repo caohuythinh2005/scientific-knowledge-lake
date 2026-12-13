@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-13 — Part 3: citation join and wider skew profile
+- Added suite `citation_join` (`experiments/citation_join/run.sh`, `VARIANTS` selects a subset): `work_citations` joined to `works` on both the citing and the cited side, counting citations per topic pair, with `sort_merge`, `shuffle_hash` and `broadcast`. A failed `broadcast` run writes `result.json` with `status: failed` and the error; `experiments/summarize.py` leaves such runs out. Needs a rebuilt Spark image.
+- `skew_mitigation` runs also profile `work_id` (authors per work) and `cited_work_id` (citations received), and pin `work_citations` for that.
+
 ## 2026-12-11 — Part 3: multi-trial join, skew and scale-out runners
 - Added `experiments/lib/trials.sh` and rewrote `experiments/{join_strategy,skew_mitigation,scale_out}/run.sh`: `REPS` rotated rounds, stop on the first failed Job, resume with the same `PREFIX`, and a multi-cohort executor matrix.
 - Added `skl benchmark` options `--skew-threshold`, `--skew-factor`, `--advisory-size` (AQE) and `--salt-buckets`; defaults are unchanged. Needs a rebuilt Spark image.

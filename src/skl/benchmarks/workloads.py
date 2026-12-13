@@ -24,9 +24,12 @@ VARIANTS = {
     "skew_peers": ("sort_merge", "aqe", "aqe_raw", "salted", "salted_hot", "broadcast_hot"),
     "partitioning": ("year", "year_bucket"),
     "fault_tolerance": ("baseline", "executor_loss"),
+    "citation_join": ("sort_merge", "shuffle_hash", "broadcast"),
 }
 # salted_hot and broadcast_hot treat the keys holding at least this share of the join rows apart.
 HOT_KEY_SHARE = 0.01
+CITATION_INPUTS = ("works", "work_citations")
+CITATION_KEYS = ("citing_topic_id", "cited_topic_id")
 
 
 def _inputs(inputs: dict[str, DataFrame]) -> tuple[DataFrame, DataFrame, DataFrame]:
@@ -142,8 +145,36 @@ def _peer_join(
     )
 
 
-def _result(joined: DataFrame) -> DataFrame:
-    grouped = joined.groupBy("publication_year", "country_code").agg(
+def _citation_join(inputs: dict[str, DataFrame], variant: str) -> DataFrame:
+    """Join every citation edge to the works table twice, to count citations between topics.
+
+    Both sides hold millions of rows. broadcast copies both works projections to every executor,
+    which stops being valid once they outgrow executor or driver memory. shuffle_hash shuffles like
+    sort_merge but builds a hash table per partition instead of sorting both sides.
+    """
+    works = inputs["works"]
+    edges = inputs["work_citations"].select("citing_work_id", "cited_work_id")
+    citing = works.select(
+        sf.col("work_id").alias("citing_work_id"),
+        sf.col("primary_topic_id").alias("citing_topic_id"),
+    )
+    cited = works.select(
+        sf.col("work_id").alias("cited_work_id"),
+        sf.col("primary_topic_id").alias("cited_topic_id"),
+        "cited_by_count",
+    )
+    if variant == "broadcast":
+        citing, cited = sf.broadcast(citing), sf.broadcast(cited)
+    elif variant == "shuffle_hash":
+        citing, cited = citing.hint("shuffle_hash"), cited.hint("shuffle_hash")
+    joined = edges.join(citing, "citing_work_id").join(cited, "cited_work_id")
+    return joined.select(*CITATION_KEYS, "cited_by_count")
+
+
+def _result(
+    joined: DataFrame, keys: tuple[str, ...] = ("publication_year", "country_code")
+) -> DataFrame:
+    grouped = joined.groupBy(*keys).agg(
         sf.count("*").alias("attributed_works"),
         sf.sum("cited_by_count").alias("citation_count"),
     )
@@ -152,8 +183,7 @@ def _result(joined: DataFrame) -> DataFrame:
         sf.coalesce(sf.sum("attributed_works"), sf.lit(0)).alias("joined_rows"),
         sf.sum(
             sf.xxhash64(
-                "publication_year",
-                "country_code",
+                *keys,
                 "attributed_works",
                 "citation_count",
             ).cast("decimal(38,0)")
@@ -171,13 +201,19 @@ def _skew_profile(
     inputs: dict[str, DataFrame],
     snapshots: dict[str, int],
 ) -> None:
-    snapshots.update(pin_tables(spark, prefix, ("work_topics",), dataset_id))
-    topics = read_pinned(spark, prefix, {"work_topics": snapshots["work_topics"]})["work_topics"]
+    extra = ("work_topics", "work_citations")
+    snapshots.update(pin_tables(spark, prefix, extra, dataset_id))
+    tables = read_pinned(spark, prefix, {name: snapshots[name] for name in extra})
+    authorships = inputs["work_authorships"].select("work_id", "author_id").distinct()
     sources = {
-        "author_id": inputs["work_authorships"].select("work_id", "author_id").distinct(),
+        "author_id": authorships,
         "institution_id": work_institutions(inputs),
-        "topic_id": topics,
+        "topic_id": tables["work_topics"],
         "publication_year": inputs["works"],
+        # Authors per work: a co-authorship self-join on work_id grows with its square.
+        "work_id": authorships,
+        # Citations received, the in-degree of the citation graph.
+        "cited_work_id": tables["work_citations"],
     }
     for key, frame in sources.items():
         groups = frame.where(sf.col(key).isNotNull()).groupBy(key).count()
@@ -391,7 +427,8 @@ def run_benchmark(
     layout_table = None
     benchmark_result: dict[str, Any] = {}
     with measured_session(settings, run_id, evidence, config) as spark:
-        snapshots = pin_tables(spark, prefix, INSTITUTIONAL_INPUTS, subset.dataset_id)
+        tables = CITATION_INPUTS if suite == "citation_join" else INSTITUTIONAL_INPUTS
+        snapshots = pin_tables(spark, prefix, tables, subset.dataset_id)
         inputs = read_pinned(spark, prefix, snapshots)
         if suite == "skew_mitigation":
             _skew_profile(spark, prefix, subset.dataset_id, evidence, inputs, snapshots)
@@ -429,25 +466,45 @@ def run_benchmark(
         def workload() -> DataFrame:
             if suite == "skew_peers":
                 return _result(_peer_join(inputs, variant, peer_sample, salt_buckets))
+            if suite == "citation_join":
+                return _result(_citation_join(inputs, variant), CITATION_KEYS)
             return _result(_join(inputs, variant, partitions, salt_buckets))
 
         # New executors spend their first run loading and compiling code. Repeat the query untimed
         # in the same session; a new DataFrame each time keeps Spark from skipping shuffle stages.
         spark.sparkContext.setJobGroup("warmup", f"{suite}/{variant}")
         warmup_seconds = []
-        for _ in range(warmup_runs):
-            start = perf_counter()
-            workload().collect()
-            warmup_seconds.append(perf_counter() - start)
         frame = workload()
         evidence.plan("initial.plan.txt", frame)
-        spark.sparkContext.setJobGroup("benchmark", f"{suite}/{variant}")
-        if variant == "executor_loss":
-            fault = ExecutorFault(spark, settings)
-        with fault if fault else nullcontext():
-            start = perf_counter()
-            row = frame.collect()[0]
-            runtime = perf_counter() - start
+        began = perf_counter()
+        try:
+            for _ in range(warmup_runs):
+                start = perf_counter()
+                workload().collect()
+                warmup_seconds.append(perf_counter() - start)
+            spark.sparkContext.setJobGroup("benchmark", f"{suite}/{variant}")
+            if variant == "executor_loss":
+                fault = ExecutorFault(spark, settings)
+            with fault if fault else nullcontext():
+                start = perf_counter()
+                row = frame.collect()[0]
+                runtime = perf_counter() - start
+        except Exception as error:
+            # Broadcasting a table larger than memory fails; here the failure is the result.
+            if suite != "citation_join" or variant != "broadcast":
+                raise
+            lines = [line.strip() for line in str(error).splitlines()]
+            causes = [line for line in lines if "Exception" in line or "Error" in line]
+            evidence.write_json(
+                "result.json",
+                {
+                    "status": "failed",
+                    "error": causes[:3] or lines[:3],
+                    "failed_after_seconds": perf_counter() - began,
+                    "warmup_runtime_seconds": warmup_seconds,
+                },
+            )
+            return
         spark.sparkContext.setLocalProperty("spark.jobGroup.id", "")
         assert row is not None
         benchmark_result = {

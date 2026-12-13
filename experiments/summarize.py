@@ -142,7 +142,16 @@ def main() -> None:
     parser.add_argument("run_ids", nargs="+")
     args = parser.parse_args()
     settings = get_settings()
-    rows = [read_run(settings, run_id) for run_id in args.run_ids]
+    rows = []
+    for run_id in args.run_ids:
+        result = Artifacts(settings, run_id).read_json("result.json")
+        if result.get("status") == "failed":
+            # A broadcast that outgrew memory: there is no timed run to compare.
+            print(f"WARNING: {run_id} failed as recorded ({result['error']}); left out")
+            continue
+        rows.append(read_run(settings, run_id))
+    if not rows:
+        raise SystemExit("No completed runs to summarize")
     for row in rows:
         if row["registered_executors"] < row["executors"]:
             print(

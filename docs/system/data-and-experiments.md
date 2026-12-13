@@ -64,9 +64,10 @@ Representative multi-table distributed workload: 3-table join (`works` ⋈ `work
 | :--- | :--- | :--- | :--- |
 | `join_strategy` | `sort_merge`, `broadcast`, `repartition` | `experiments/join_strategy/run.sh` | Catalyst operators, shuffle exchanges, wall time, shuffle read/write, execution memory, spill |
 | `scale_out` | `sort_merge` (across 5 / 20 / 40 GB × 1 / 2 / 4 executors) | `experiments/scale_out/run.sh` | Throughput (rows/s & bytes/s), strong/weak speedup, parallel efficiency |
-| `skew_mitigation` | `sort_merge`, `aqe`, `salted` (16 deterministic salt buckets by default; AQE thresholds and bucket count are options) | `experiments/skew_mitigation/run.sh` | Heavy-key skew profile, task duration percentiles (p50/p95/p99/max), straggler ratio |
+| `skew_mitigation` | `sort_merge`, `aqe`, `salted` (16 deterministic salt buckets by default; AQE thresholds and bucket count are options) | `experiments/skew_mitigation/run.sh` | Heavy-key profile of authors, institutions, topics, years, authors per work and citations per work (`skew_<key>.json`), task duration percentiles (p50/p95/p99/max), straggler ratio |
 | `skew_peers` | `sort_merge`, `aqe`, `aqe_raw` (uncompressed shuffle), `salted`, `salted_hot` (salts only institutions with at least 1% of the links), `broadcast_hot` (broadcasts the peers of those institutions) | `WORKLOAD=peers experiments/skew_mitigation/run.sh` | Same metrics on a join with quadratic per-key cost, where one institution dominates |
 | `partitioning` | `year`, `year_bucket` (year + 32 `work_id` buckets) | `experiments/partitioning/run.sh` | Partition pruning ratio, small files (<32 MiB), Spark shuffle, optional Trino latency (`--trino-repetitions`) |
+| `citation_join` | `sort_merge`, `shuffle_hash`, `broadcast` (both `works` projections) | `experiments/citation_join/run.sh` | Large-to-large join: `work_citations` ⋈ `works` twice, citations counted per (citing topic, cited topic). Runtime, shuffle I/O and memory per strategy; a broadcast that outgrows memory is recorded as `status: failed` instead of failing the Job |
 | `fault_tolerance` | `baseline`, `executor_loss` (requires `--baseline-id` & `SKL_EXECUTORS >= 2`) | `experiments/fault_tolerance/run.sh` | Mid-shuffle executor pod kill (`ExecutorFault`), detection/recovery time, retried stages/tasks, exact checksum equality |
 
 ---

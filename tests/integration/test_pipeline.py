@@ -89,6 +89,29 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
         elif variant == "sort_merge":
             assert "SortMergeJoin" in plan
     assert len(checksums) == 1
+    profile = json.loads((tmp_path / "evidence" / "aqe" / "skew_cited_work_id.json").read_text())
+    assert profile["distribution"]["max_rows_per_key"] == 2  # W1 is cited twice
+    assert (tmp_path / "evidence" / "aqe" / "skew_work_id.json").exists()
+
+    citations = set()
+    operators = {
+        "sort_merge": "SortMergeJoin",
+        "shuffle_hash": "ShuffledHashJoin",
+        "broadcast": "BroadcastHashJoin",
+    }
+    for variant, operator in operators.items():
+        run_id = f"cite-{variant.replace('_', '-')}"
+        run_benchmark(settings, subset, run_id, "citation_join", variant, "silver", 4, 2023)
+        directory = tmp_path / "evidence" / run_id
+        result = json.loads((directory / "result.json").read_text())
+        assert result["joined_rows"] == 6  # every Silver citation links two cohort works
+        citations.add(result["checksum"])
+        plan = (directory / "final.plan.txt").read_text()
+        assert operator in plan
+        assert not any(name in plan for name in operators.values() if name != operator)
+        metadata = json.loads((directory / "metadata.json").read_text())
+        assert set(metadata["snapshot_ids"]) == {"works", "work_citations"}
+    assert len(citations) == 1
 
     peers = []
     for variant in ("sort_merge", "aqe", "aqe_raw", "salted", "salted_hot", "broadcast_hot"):

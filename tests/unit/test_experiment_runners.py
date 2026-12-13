@@ -153,6 +153,24 @@ def test_variants_select_a_subset_in_order(cluster: Path) -> None:
     assert jobs(result.stdout) == ["pytest-r1-broadcast-hot", "pytest-r1-sort-merge"]
 
 
+def test_citation_join_runs_its_three_strategies(cluster: Path) -> None:
+    result = run(cluster, "citation_join", DATASET, DRY_RUN="true", REPS="2")
+    assert result.returncode == 0, result.stderr
+    assert jobs(result.stdout) == [
+        "pytest-r1-sort-merge",
+        "pytest-r1-shuffle-hash",
+        "pytest-r1-broadcast",
+        "pytest-r2-shuffle-hash",
+        "pytest-r2-broadcast",
+        "pytest-r2-sort-merge",
+    ]
+    assert result.stdout.count("benchmark citation_join ") == 6
+    subset = run(cluster, "citation_join", DATASET, DRY_RUN="true", REPS="1", VARIANTS="broadcast")
+    assert jobs(subset.stdout) == ["pytest-r1-broadcast"]
+    wrong = run(cluster, "citation_join", DATASET, DRY_RUN="true", VARIANTS="salted")
+    assert wrong.returncode != 0 and not jobs(wrong.stdout)
+
+
 def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None:
     result = run(
         cluster,
