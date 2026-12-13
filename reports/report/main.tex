@@ -1,0 +1,52 @@
+\RequirePackage{fix-cm}
+\documentclass[a4paper,10pt]{report}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\usepackage[margin=2.5cm,headheight=18pt]{geometry}
+\usepackage[english]{babel}
+\usepackage{microtype,xurl}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,longtable}
+\usepackage{unicode-math}
+\setmathfont{TeX Gyre Termes Math}
+\usepackage{float,caption,xcolor,tikz,fancyhdr,titlesec}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{hyperref}
+\input{../shared/figures}
+\input{../shared/course_info}
+\hypersetup{hidelinks,bookmarksnumbered=true,pdftitle={Scientific Knowledge Lake - Course Project Report},pdfauthor={\StudentAuthors}}
+\graphicspath{{../figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textbf{\CourseName\ -- Class \CourseClass}}
+\fancyhead[R]{\small \ProjectTitle}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\chapter}[display]{\normalfont\bfseries\raggedright}{\large\chaptertitlename\ \thechapter}{7pt}{\fontsize{17}{20}\selectfont}
+\titlespacing*{\chapter}{0pt}{4pt}{16pt}
+\titleformat{\section}{\normalfont\fontsize{12}{14}\selectfont\bfseries}{\thesection}{0.7em}{}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\Path}[1]{\nolinkurl{#1}}
+\begin{document}
+\input{titlepage}
+\pagenumbering{roman}
+\input{preface}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01_scope}
+\input{chapters/02_architecture}
+\input{chapters/03_model}
+\input{chapters/04_experiments}
+\input{chapters/05_results}
+\input{chapters/06_reproducibility}
+\input{references}
+\end{document}

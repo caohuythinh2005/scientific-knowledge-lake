@@ -35,7 +35,10 @@ with 18 times the rows may be only a few times larger; that is why the threshold
 The peers workload also runs `salted_hot`. `salted` copies the peers of every institution once
 per salt, which slows the tasks of normal keys. `salted_hot` counts the links per institution
 inside the timed query and salts only the institutions that hold at least 1 % of them; the other
-keys join unchanged.
+keys join unchanged. `broadcast_hot` finds the same institutions, broadcasts their sampled peers
+and joins the rest by sort-merge, so the rows of a hot institution stay spread over all tasks.
+`aqe_raw` is `aqe` with uncompressed shuffle files: if AQE splits there but not in `aqe`,
+compression hid the skew. Pick variants with `VARIANTS="sort_merge aqe aqe_raw"`.
 
 Use identical inputs and compare `sort_merge`, `aqe`, and `salted`. The profile ranks heavy
 author, institution, topic, and year keys and records their key-frequency distributions. The

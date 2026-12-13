@@ -91,7 +91,7 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
     assert len(checksums) == 1
 
     peers = []
-    for variant in ("sort_merge", "aqe", "salted", "salted_hot"):
+    for variant in ("sort_merge", "aqe", "aqe_raw", "salted", "salted_hot", "broadcast_hot"):
         run_id = f"peers-{variant.replace('_', '-')}"
         run_benchmark(
             settings,
@@ -113,19 +113,23 @@ def test_silver_gold_and_join_variants(tmp_path: Path) -> None:
             for name in ("warmup", "benchmark")
         )
         assert warmup == timed > 0
+        conf = json.loads((tmp_path / "evidence" / run_id / "spark.json").read_text())
+        compressed = conf["configuration"]["spark.shuffle.compress"]
+        assert (compressed == "false") == (variant == "aqe_raw")
     assert {run["joined_rows"] for run in peers} == {25}  # 4 x 4 + 3 x 3
     assert len({run["checksum"] for run in peers}) == 1
 
     # Both fixture institutions hold over 1% of the links; at a 50% share only the larger one
-    # (4 of 7) is salted, so the result must also hold when hot and normal keys are mixed.
+    # (4 of 7) is hot, so the result must also hold when hot and normal keys are mixed.
     spark = build_spark_session(settings=settings)
     try:
         prefix = "skl_catalog.silver"
         inputs = read_pinned(
             spark, prefix, pin_tables(spark, prefix, INSTITUTIONAL_INPUTS, subset.dataset_id)
         )
-        row = _result(_peer_join(inputs, "salted_hot", 1, hot_share=0.5)).first()
-        assert row is not None
-        assert row.joined_rows == 25 and row.checksum == peers[0]["checksum"]
+        for variant in ("salted_hot", "broadcast_hot"):
+            row = _result(_peer_join(inputs, variant, 1, hot_share=0.5)).first()
+            assert row is not None
+            assert row.joined_rows == 25 and row.checksum == peers[0]["checksum"]
     finally:
         spark.stop()

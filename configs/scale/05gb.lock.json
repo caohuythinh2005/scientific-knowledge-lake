@@ -1,0 +1,475 @@
+{
+  "manifest_sha256": {
+    "authors": "e8bcc911545a7c720bff2db9fc58018dfd300eb84ab185f808efd59cd905ee19",
+    "institutions": "3ee80e8201929aa73654c2ebdaafd6d4476f9d1fb037693ca30bc3782eb4c326",
+    "sources": "473e621c18693bb34cecdbe57bd14c42e56b1efcf85509100acbcb48075a7e83",
+    "topics": "53553daa8f5ddc547e9f80089e1e38ec73042cb905133eb1c8040419459ee84f",
+    "works": "00ea35c5696d31ca88d814c4ba3ded371cac48681f843966191024f4609fc794"
+  },
+  "recipe": {
+    "entity_weights": {
+      "authors": 12,
+      "institutions": 1,
+      "sources": 1,
+      "topics": 1,
+      "works": 85
+    },
+    "max_bytes": 9000000000,
+    "min_bytes": 2000000000,
+    "seed": "skl-openalex-v1",
+    "snapshot_date": null,
+    "source_prefix": "data/jsonl",
+    "target_bytes": 5000000000,
+    "version": 1
+  },
+  "shards": [
+    {
+      "entity": "authors",
+      "etag": "\"c9c78cc1b78eb8e37cde0b033af304c1\"",
+      "key": "data/jsonl/authors/updated_date=2026-06-07/part_0000.gz",
+      "size": 2007
+    },
+    {
+      "entity": "authors",
+      "etag": "\"f9adc23ef01c4b63e07c25878228e70c\"",
+      "key": "data/jsonl/authors/updated_date=2026-06-23/part_0000.gz",
+      "size": 1985
+    },
+    {
+      "entity": "authors",
+      "etag": "\"eb5d83b1bc6e41aa5c1ebe469cb52d36-2\"",
+      "key": "data/jsonl/authors/updated_date=2026-10-05/part_0130.gz",
+      "size": 110633293
+    },
+    {
+      "entity": "authors",
+      "etag": "\"6bfca03defa0bdbda82981a2de31a694-2\"",
+      "key": "data/jsonl/authors/updated_date=2026-10-05/part_0155.gz",
+      "size": 110720418
+    },
+    {
+      "entity": "authors",
+      "etag": "\"f608e1f787f894dc122fd02b3e75e080-2\"",
+      "key": "data/jsonl/authors/updated_date=2026-10-05/part_0157.gz",
+      "size": 110857244
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"4bb3d2287f2d674c28e76022bba75335\"",
+      "key": "data/jsonl/institutions/updated_date=2026-03-28/part_0000.gz",
+      "size": 601
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"f5336db670d607cbfe036f7946c21f78\"",
+      "key": "data/jsonl/institutions/updated_date=2026-04-02/part_0000.gz",
+      "size": 15959
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"66350ca7bf2675367ae9628aa3d1611c\"",
+      "key": "data/jsonl/institutions/updated_date=2026-04-14/part_0000.gz",
+      "size": 607
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"ad8a626fa440b4bc979b7c4accde97a8\"",
+      "key": "data/jsonl/institutions/updated_date=2026-06-04/part_0000.gz",
+      "size": 8216
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"736ce3fdd8b5d8b6bb8b7a4efe06bbbc\"",
+      "key": "data/jsonl/institutions/updated_date=2026-07-20/part_0000.gz",
+      "size": 626
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"7b8d3a3e49debde2049471fdf711c94f\"",
+      "key": "data/jsonl/institutions/updated_date=2026-08-04/part_0000.gz",
+      "size": 627
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"80ac6420cb8549743353bc24f95d519e\"",
+      "key": "data/jsonl/institutions/updated_date=2026-08-20/part_0000.gz",
+      "size": 2516
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"16a1861566e942a921822aaa5e6163a6\"",
+      "key": "data/jsonl/institutions/updated_date=2026-08-22/part_0000.gz",
+      "size": 3152
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"b0e67ab5a2a587f1c9011ce7c26ea3ae\"",
+      "key": "data/jsonl/institutions/updated_date=2026-09-09/part_0000.gz",
+      "size": 1440
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"66c5d4f10a810ec0757055e02512fbe4\"",
+      "key": "data/jsonl/institutions/updated_date=2026-09-17/part_0000.gz",
+      "size": 1004
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"75843104d33ae9009230f766e4e6f811\"",
+      "key": "data/jsonl/institutions/updated_date=2026-09-20/part_0000.gz",
+      "size": 19044
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"87a0f35ae535f0e22ca9b70159f83d77\"",
+      "key": "data/jsonl/institutions/updated_date=2026-09-24/part_0000.gz",
+      "size": 91352
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"7e499be7a5c7c73e6ddc99b67f7603ee\"",
+      "key": "data/jsonl/institutions/updated_date=2026-09-27/part_0000.gz",
+      "size": 852
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"d081ed951d22dea45c9c70d2fa0f53a8\"",
+      "key": "data/jsonl/institutions/updated_date=2026-10-06/part_0000.gz",
+      "size": 13995968
+    },
+    {
+      "entity": "institutions",
+      "etag": "\"4bf92e37384e20f7711d5518053da9c8\"",
+      "key": "data/jsonl/institutions/updated_date=2026-10-09/part_0000.gz",
+      "size": 8879276
+    },
+    {
+      "entity": "sources",
+      "etag": "\"efb1c7daeffbaaaf50d80f9ff87ff500\"",
+      "key": "data/jsonl/sources/updated_date=2026-02-09/part_0000.gz",
+      "size": 498021
+    },
+    {
+      "entity": "sources",
+      "etag": "\"bf6d900b61697ddb4d6fd71174a2177c\"",
+      "key": "data/jsonl/sources/updated_date=2026-02-10/part_0000.gz",
+      "size": 19094
+    },
+    {
+      "entity": "sources",
+      "etag": "\"b48de3ce1e68b9f7cf21692d0716afac\"",
+      "key": "data/jsonl/sources/updated_date=2026-03-08/part_0000.gz",
+      "size": 491
+    },
+    {
+      "entity": "sources",
+      "etag": "\"e259c942e842931414816b87ec8739a4\"",
+      "key": "data/jsonl/sources/updated_date=2026-03-14/part_0000.gz",
+      "size": 529
+    },
+    {
+      "entity": "sources",
+      "etag": "\"0624548c6ac79af6ce03cee0b6b5bdbf\"",
+      "key": "data/jsonl/sources/updated_date=2026-03-21/part_0000.gz",
+      "size": 4929
+    },
+    {
+      "entity": "sources",
+      "etag": "\"465bfccb015d4d7881f3112b9d2d3d14\"",
+      "key": "data/jsonl/sources/updated_date=2026-03-22/part_0000.gz",
+      "size": 496
+    },
+    {
+      "entity": "sources",
+      "etag": "\"002b75be90fe4fcff4fe20fddcc91820\"",
+      "key": "data/jsonl/sources/updated_date=2026-03-28/part_0000.gz",
+      "size": 729
+    },
+    {
+      "entity": "sources",
+      "etag": "\"3c8403a4a9fd3d2a7170b6df7c3095ac\"",
+      "key": "data/jsonl/sources/updated_date=2026-03-29/part_0000.gz",
+      "size": 543
+    },
+    {
+      "entity": "sources",
+      "etag": "\"fa7525ffc70a484c29de16728e12e395\"",
+      "key": "data/jsonl/sources/updated_date=2026-04-18/part_0000.gz",
+      "size": 591
+    },
+    {
+      "entity": "sources",
+      "etag": "\"6f0f25c695c736d3c28a1c8b59cbb6f2\"",
+      "key": "data/jsonl/sources/updated_date=2026-05-05/part_0000.gz",
+      "size": 488
+    },
+    {
+      "entity": "sources",
+      "etag": "\"34d59b5e3fd58e47aeac19cc49c219e6\"",
+      "key": "data/jsonl/sources/updated_date=2026-05-09/part_0000.gz",
+      "size": 495
+    },
+    {
+      "entity": "sources",
+      "etag": "\"da5bbf9f487a0a017136df67f8890c64\"",
+      "key": "data/jsonl/sources/updated_date=2026-06-03/part_0000.gz",
+      "size": 640
+    },
+    {
+      "entity": "sources",
+      "etag": "\"f6cc65b5cf20814b27d08b0e79409454\"",
+      "key": "data/jsonl/sources/updated_date=2026-06-06/part_0000.gz",
+      "size": 730
+    },
+    {
+      "entity": "sources",
+      "etag": "\"912d83fabe82cd02cb18eae46c7afbba\"",
+      "key": "data/jsonl/sources/updated_date=2026-06-07/part_0000.gz",
+      "size": 491
+    },
+    {
+      "entity": "sources",
+      "etag": "\"5da9bf9137fe5177491ea59b3671c985\"",
+      "key": "data/jsonl/sources/updated_date=2026-06-20/part_0000.gz",
+      "size": 1264
+    },
+    {
+      "entity": "sources",
+      "etag": "\"2ac9b88d86d3411ed65828320df1e63a\"",
+      "key": "data/jsonl/sources/updated_date=2026-06-23/part_0000.gz",
+      "size": 525
+    },
+    {
+      "entity": "sources",
+      "etag": "\"7d29b043ccd0341d8be62c9a2e920289\"",
+      "key": "data/jsonl/sources/updated_date=2026-06-25/part_0000.gz",
+      "size": 534
+    },
+    {
+      "entity": "sources",
+      "etag": "\"fabc9d21eb9b44499bf434ba454862e2\"",
+      "key": "data/jsonl/sources/updated_date=2026-07-06/part_0000.gz",
+      "size": 488
+    },
+    {
+      "entity": "sources",
+      "etag": "\"12c6f81804c5204b7094b4d5fbbd2a18\"",
+      "key": "data/jsonl/sources/updated_date=2026-07-11/part_0000.gz",
+      "size": 514
+    },
+    {
+      "entity": "sources",
+      "etag": "\"942f7eb5f9db09f8efda57c280710882\"",
+      "key": "data/jsonl/sources/updated_date=2026-07-26/part_0000.gz",
+      "size": 1891
+    },
+    {
+      "entity": "sources",
+      "etag": "\"531f048c80d268af19e87a1aa7ff8f2f\"",
+      "key": "data/jsonl/sources/updated_date=2026-07-29/part_0000.gz",
+      "size": 914
+    },
+    {
+      "entity": "sources",
+      "etag": "\"34695b31f5adefa49aa7a7869ceed3b9\"",
+      "key": "data/jsonl/sources/updated_date=2026-08-11/part_0000.gz",
+      "size": 4314
+    },
+    {
+      "entity": "sources",
+      "etag": "\"64d83c6e74228766a95197aac0d09e1b\"",
+      "key": "data/jsonl/sources/updated_date=2026-08-13/part_0000.gz",
+      "size": 18432
+    },
+    {
+      "entity": "sources",
+      "etag": "\"e9b37eb858c23cdef3884f8318f4c959\"",
+      "key": "data/jsonl/sources/updated_date=2026-08-17/part_0000.gz",
+      "size": 1415
+    },
+    {
+      "entity": "sources",
+      "etag": "\"8d290c6f2cc59366706357183a377f67\"",
+      "key": "data/jsonl/sources/updated_date=2026-08-18/part_0000.gz",
+      "size": 2227
+    },
+    {
+      "entity": "sources",
+      "etag": "\"16534058134d2d4978104b676c7d0052\"",
+      "key": "data/jsonl/sources/updated_date=2026-08-28/part_0000.gz",
+      "size": 1708
+    },
+    {
+      "entity": "sources",
+      "etag": "\"7290b87e9eab78f72d46158e63caa64b\"",
+      "key": "data/jsonl/sources/updated_date=2026-09-06/part_0000.gz",
+      "size": 1322
+    },
+    {
+      "entity": "sources",
+      "etag": "\"91c96b34fea70733e4536f9ccd85e03b\"",
+      "key": "data/jsonl/sources/updated_date=2026-09-08/part_0000.gz",
+      "size": 1501
+    },
+    {
+      "entity": "sources",
+      "etag": "\"bca1ef0f3c77a49346db76504eac89db\"",
+      "key": "data/jsonl/sources/updated_date=2026-09-17/part_0000.gz",
+      "size": 54077
+    },
+    {
+      "entity": "sources",
+      "etag": "\"3c40fbd95ec4c46da788bcfccdae97ed\"",
+      "key": "data/jsonl/sources/updated_date=2026-09-18/part_0000.gz",
+      "size": 615
+    },
+    {
+      "entity": "sources",
+      "etag": "\"17c9b321fb3821bf71ac6944a15d9261\"",
+      "key": "data/jsonl/sources/updated_date=2026-09-25/part_0000.gz",
+      "size": 12248
+    },
+    {
+      "entity": "sources",
+      "etag": "\"468ded14bafd29b4e1106fd8a26b8698\"",
+      "key": "data/jsonl/sources/updated_date=2026-10-14/part_0000.gz",
+      "size": 4641
+    },
+    {
+      "entity": "topics",
+      "etag": "\"8483c171b693402462954370be1ec6f7\"",
+      "key": "data/jsonl/topics/updated_date=2026-10-05/part_0000.gz",
+      "size": 132335
+    },
+    {
+      "entity": "topics",
+      "etag": "\"e6398bb63241e20a066b08ea70f733e1\"",
+      "key": "data/jsonl/topics/updated_date=2026-10-08/part_0000.gz",
+      "size": 6816
+    },
+    {
+      "entity": "topics",
+      "etag": "\"f9679251813c404b9d2121b098d7c9c0\"",
+      "key": "data/jsonl/topics/updated_date=2026-10-09/part_0000.gz",
+      "size": 8656
+    },
+    {
+      "entity": "topics",
+      "etag": "\"a246a50adcba244fb30a1e9adc8684e4\"",
+      "key": "data/jsonl/topics/updated_date=2026-10-10/part_0000.gz",
+      "size": 702
+    },
+    {
+      "entity": "topics",
+      "etag": "\"ddc909bb26809aa025025ccf0d0ac65c\"",
+      "key": "data/jsonl/topics/updated_date=2026-10-13/part_0000.gz",
+      "size": 36083
+    },
+    {
+      "entity": "topics",
+      "etag": "\"6ce59a1d3d96c577a6af73ccdf64ee61\"",
+      "key": "data/jsonl/topics/updated_date=2026-10-14/part_0000.gz",
+      "size": 6946133
+    },
+    {
+      "entity": "works",
+      "etag": "\"59d970387362b64eef6512cffa7c3137\"",
+      "key": "data/jsonl/works/updated_date=2020-04-03/part_0000.gz",
+      "size": 1598
+    },
+    {
+      "entity": "works",
+      "etag": "\"eafa89507c71f65a380de9080530ece2-2\"",
+      "key": "data/jsonl/works/updated_date=2025-11-06/part_0059.gz",
+      "size": 105584812
+    },
+    {
+      "entity": "works",
+      "etag": "\"928f0d9ca56ec001d9401e903ff27068\"",
+      "key": "data/jsonl/works/updated_date=2025-11-25/part_0000.gz",
+      "size": 6547163
+    },
+    {
+      "entity": "works",
+      "etag": "\"822cbef762a7ddec112a5416f4c95ed7\"",
+      "key": "data/jsonl/works/updated_date=2026-04-03/part_0000.gz",
+      "size": 14223738
+    },
+    {
+      "entity": "works",
+      "etag": "\"a44f16aeebd76783e2ca2d4b95af9d67\"",
+      "key": "data/jsonl/works/updated_date=2026-05-27/part_0000.gz",
+      "size": 3301418
+    },
+    {
+      "entity": "works",
+      "etag": "\"334ce81dcd48e7a09c974d8990ce8206\"",
+      "key": "data/jsonl/works/updated_date=2026-07-22/part_0000.gz",
+      "size": 16706531
+    },
+    {
+      "entity": "works",
+      "etag": "\"fba4e71c67726c0f619e120b4f06b0e7\"",
+      "key": "data/jsonl/works/updated_date=2026-08-12/part_0005.gz",
+      "size": 40218668
+    },
+    {
+      "entity": "works",
+      "etag": "\"9f2c8cd70af7f32504f0608fdf8df28b\"",
+      "key": "data/jsonl/works/updated_date=2026-08-21/part_0091.gz",
+      "size": 29949525
+    },
+    {
+      "entity": "works",
+      "etag": "\"c20c2d46e4c3e4d0facd3d213807b9de-8\"",
+      "key": "data/jsonl/works/updated_date=2026-09-22/part_0035.gz",
+      "size": 523386215
+    },
+    {
+      "entity": "works",
+      "etag": "\"aabc68e40f66d6684c144ed8c68b7746-10\"",
+      "key": "data/jsonl/works/updated_date=2026-09-26/part_0022.gz",
+      "size": 637914315
+    },
+    {
+      "entity": "works",
+      "etag": "\"40d3ad303fb6b3961fd387fb450a94e3-2\"",
+      "key": "data/jsonl/works/updated_date=2026-10-10/part_0021.gz",
+      "size": 86421016
+    },
+    {
+      "entity": "works",
+      "etag": "\"4a0fe753a39a5eb68a85f7275cd25c1c-8\"",
+      "key": "data/jsonl/works/updated_date=2026-10-12/part_0005.gz",
+      "size": 504759731
+    },
+    {
+      "entity": "works",
+      "etag": "\"16f93a9b695d4c31278c1ffb817966de-8\"",
+      "key": "data/jsonl/works/updated_date=2026-10-12/part_0077.gz",
+      "size": 504358658
+    },
+    {
+      "entity": "works",
+      "etag": "\"a9ce89b455baf9b481013bed48aefe77-8\"",
+      "key": "data/jsonl/works/updated_date=2026-10-12/part_0082.gz",
+      "size": 502947204
+    },
+    {
+      "entity": "works",
+      "etag": "\"5c333dd7a60751c44d97838ac39e1c9b-8\"",
+      "key": "data/jsonl/works/updated_date=2026-10-12/part_0106.gz",
+      "size": 503465325
+    },
+    {
+      "entity": "works",
+      "etag": "\"b7b8918c08ea223b5ce74034b7b7396b-6\"",
+      "key": "data/jsonl/works/updated_date=2026-10-12/part_0158.gz",
+      "size": 368908552
+    }
+  ],
+  "snapshot_date": "2026-10-14",
+  "source": "openalex",
+  "source_bucket": "openalex",
+  "version": 1
+}

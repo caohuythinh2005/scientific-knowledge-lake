@@ -2,9 +2,11 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Annotated
 
 import typer
 
+from skl.benchmarks.stretch import StretchSuite, run_stretch
 from skl.benchmarks.workloads import run_benchmark
 from skl.config import Settings, get_settings
 from skl.ingestion.fixture import generate_fixture
@@ -110,11 +112,12 @@ def gold(
     gold_namespace: str = "gold",
     ddl_root: Path = Path("sql/ddl"),
     fixture_root: Path | None = None,
+    gold_sql_root: Path | None = None,
 ) -> None:
     """Publish analytical marts from pinned Silver snapshots."""
     settings = get_settings()
     subset = _job_subset(settings, dataset_id, fixture_root)
-    run_gold(settings, subset, run_id, silver_namespace, gold_namespace, ddl_root)
+    run_gold(settings, subset, run_id, silver_namespace, gold_namespace, ddl_root, gold_sql_root)
 
 
 @app.command("benchmark")
@@ -156,6 +159,38 @@ def benchmark(
         salt_buckets,
         warmup_runs,
         peer_sample,
+    )
+
+
+@app.command("stretch")
+def stretch(
+    suite: Annotated[StretchSuite, typer.Argument()],
+    dataset_id: str,
+    run_id: str,
+    silver_namespace: str = "silver",
+    year: int = 2023,
+    rsd: float = 0.05,
+    max_vertices: int = 0,
+    iterations: int = 10,
+    repetitions: int = 3,
+    file_partitions: int = 16,
+    fixture_root: Path | None = None,
+) -> None:
+    """Run citation PageRank, approximate counts, Bloom filters, or partition evolution."""
+    settings = get_settings()
+    subset = _job_subset(settings, dataset_id, fixture_root)
+    run_stretch(
+        settings,
+        subset,
+        run_id,
+        suite,
+        silver_namespace,
+        year=year,
+        rsd=rsd,
+        max_vertices=max_vertices,
+        iterations=iterations,
+        repetitions=repetitions,
+        file_partitions=file_partitions,
     )
 
 

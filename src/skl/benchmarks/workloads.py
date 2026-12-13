@@ -21,11 +21,11 @@ VARIANTS = {
     "join_strategy": ("sort_merge", "broadcast", "repartition"),
     "scale_out": ("sort_merge",),
     "skew_mitigation": ("sort_merge", "aqe", "salted"),
-    "skew_peers": ("sort_merge", "aqe", "salted", "salted_hot"),
+    "skew_peers": ("sort_merge", "aqe", "aqe_raw", "salted", "salted_hot", "broadcast_hot"),
     "partitioning": ("year", "year_bucket"),
     "fault_tolerance": ("baseline", "executor_loss"),
 }
-# salted_hot salts only the keys that hold at least this share of the join rows.
+# salted_hot and broadcast_hot treat the keys holding at least this share of the join rows apart.
 HOT_KEY_SHARE = 0.01
 
 
@@ -77,8 +77,11 @@ def _peer_join(
     Both sides carry the institution key, so the cost of a key grows with the square of its rows
     and one dominant institution outweighs all others. AQE can split a skewed partition only when
     both join inputs come straight from a shuffle, so the country is broadcast before the shuffle.
-    salted copies the peers of every institution once per salt; salted_hot finds the institutions
-    holding at least hot_share of the links inside the timed query and copies only theirs.
+    salted copies the peers of every institution once per salt. The hot variants find the
+    institutions holding at least hot_share of the links inside the timed query: salted_hot salts
+    only those, and broadcast_hot joins their peers by broadcast so the attributed rows of a hot
+    institution stay spread over all tasks, while the other institutions keep the sort-merge join.
+    aqe_raw is aqe without shuffle compression (set in run_benchmark).
     """
     works, links, institutions = _inputs(inputs)
     attributed = links.join(works, "work_id").join(sf.broadcast(institutions), "institution_id")
@@ -88,27 +91,51 @@ def _peer_join(
         .join(works.where(sample), "work_id")
         .select("institution_id", sf.col("cited_by_count").alias("peer_citations"))
     )
+    if variant in ("salted_hot", "broadcast_hot"):
+        counts = links.groupBy("institution_id").count()
+        hot = (
+            counts.withColumn("total", sf.sum("count").over(Window.partitionBy()))
+            .where(sf.col("count") >= sf.col("total") * sf.lit(hot_share))
+            .select("institution_id", sf.lit(True).alias("hot"))
+        )
+        flag = sf.coalesce(sf.col("hot"), sf.lit(False))
+        attributed = attributed.join(sf.broadcast(hot), "institution_id", "left")
+        peers = peers.join(sf.broadcast(hot), "institution_id", "left")
+        attributed, peers = attributed.withColumn("hot", flag), peers.withColumn("hot", flag)
     key = ["institution_id"]
-    if variant in ("salted", "salted_hot"):
-        # Seeded apart from the peer sample, whose hash is a multiple of peer_sample.
-        salt = sf.pmod(sf.xxhash64("work_id", sf.lit(7)), sf.lit(salt_buckets)).cast("int")
-        salts = sf.sequence(sf.lit(0), sf.lit(salt_buckets - 1))
-        if variant == "salted_hot":
-            counts = links.groupBy("institution_id").count()
-            hot = (
-                counts.withColumn("total", sf.sum("count").over(Window.partitionBy()))
-                .where(sf.col("count") >= sf.col("total") * sf.lit(hot_share))
-                .select("institution_id", sf.lit(True).alias("hot"))
-            )
-            attributed = attributed.join(sf.broadcast(hot), "institution_id", "left")
-            peers = peers.join(sf.broadcast(hot), "institution_id", "left")
-            is_hot = sf.coalesce(sf.col("hot"), sf.lit(False))
-            salt = sf.when(is_hot, salt).otherwise(sf.lit(0))
-            salts = sf.when(is_hot, salts).otherwise(sf.array(sf.lit(0)))
-        attributed = attributed.withColumn("salt", salt).drop("hot")
-        peers = peers.withColumn("salt", sf.explode(salts)).drop("hot")
-        key.append("salt")
-    return attributed.join(peers, key).select(
+    if variant == "broadcast_hot":
+        is_hot = sf.col("hot")
+        # One row per hot institution: a hash join probing thousands of rows under one key is
+        # slower per pair than expanding a list.
+        hot_peers = (
+            peers.where(is_hot)
+            .groupBy("institution_id")
+            .agg(sf.collect_list("peer_citations").alias("peer_list"))
+        )
+        hot_pairs = (
+            attributed.where(is_hot)
+            .drop("hot")
+            .join(sf.broadcast(hot_peers), key)
+            .withColumn("peer_citations", sf.explode("peer_list"))
+            .drop("peer_list")
+        )
+        other_pairs = (
+            attributed.where(~is_hot).drop("hot").join(peers.where(~is_hot).drop("hot"), key)
+        )
+        pairs = hot_pairs.unionByName(other_pairs)
+    else:
+        if variant in ("salted", "salted_hot"):
+            # Seeded apart from the peer sample, whose hash is a multiple of peer_sample.
+            salt = sf.pmod(sf.xxhash64("work_id", sf.lit(7)), sf.lit(salt_buckets)).cast("int")
+            salts = sf.sequence(sf.lit(0), sf.lit(salt_buckets - 1))
+            if variant == "salted_hot":
+                salt = sf.when(sf.col("hot"), salt).otherwise(sf.lit(0))
+                salts = sf.when(sf.col("hot"), salts).otherwise(sf.array(sf.lit(0)))
+            attributed = attributed.withColumn("salt", salt).drop("hot")
+            peers = peers.withColumn("salt", sf.explode(salts)).drop("hot")
+            key.append("salt")
+        pairs = attributed.join(peers, key)
+    return pairs.select(
         "publication_year",
         "country_code",
         (sf.col("cited_by_count") > sf.col("peer_citations")).cast("long").alias("cited_by_count"),
@@ -328,14 +355,15 @@ def run_benchmark(
     }
     if variant in ("salted", "salted_hot"):
         metadata["salt_buckets"] = salt_buckets
-    if variant == "salted_hot":
+    if variant in ("salted_hot", "broadcast_hot"):
         metadata["hot_key_share"] = HOT_KEY_SHARE
     if suite == "skew_peers":
         metadata["peer_sample"] = peer_sample
+    aqe = variant in ("aqe", "aqe_raw")
     config = {
         "spark.dynamicAllocation.enabled": "false",
-        "spark.sql.adaptive.enabled": str(variant == "aqe").lower(),
-        "spark.sql.adaptive.skewJoin.enabled": str(variant == "aqe").lower(),
+        "spark.sql.adaptive.enabled": str(aqe).lower(),
+        "spark.sql.adaptive.skewJoin.enabled": str(aqe).lower(),
         "spark.sql.adaptive.coalescePartitions.enabled": "false",
         "spark.sql.autoBroadcastJoinThreshold": "-1",
         "spark.sql.adaptive.autoBroadcastJoinThreshold": "-1",
@@ -347,7 +375,7 @@ def run_benchmark(
         "spark.scheduler.minRegisteredResourcesRatio": "1.0",
         "spark.scheduler.maxRegisteredResourcesWaitingTime": "300s",
     }
-    if variant == "aqe":
+    if aqe:
         # AQE splits a partition larger than both the threshold and factor x median, into pieces
         # near the advisory size, so a lower threshold needs a lower advisory size to matter.
         config |= {
@@ -355,6 +383,10 @@ def run_benchmark(
             "spark.sql.adaptive.skewJoin.skewedPartitionFactor": str(skew_factor),
             "spark.sql.adaptive.advisoryPartitionSizeInBytes": advisory_size,
         }
+    if variant == "aqe_raw":
+        # AQE sizes partitions by the bytes the map tasks wrote. Rows of one key compress well, so
+        # write them uncompressed to test whether compression hides the skew from AQE.
+        config["spark.shuffle.compress"] = "false"
     fault = None
     layout_table = None
     benchmark_result: dict[str, Any] = {}

@@ -1,0 +1,21 @@
+\chapter*{Preface and Abstract}
+\addcontentsline{toc}{chapter}{Preface and Abstract}
+This report presents Project 4 of the Big Data Storage and Processing capstone. Scientific
+Knowledge Lake processes OpenAlex scholarly metadata to study publication trends,
+institutional collaboration and citations. It also provides repeatable workloads for measuring
+how join strategy, data skew, partition layout, executor count and executor loss affect a
+distributed join.
+
+The platform runs Spark on Google Kubernetes Engine. It archives raw shards in MinIO, normalizes
+five OpenAlex entity types and three relationship tables in Iceberg, and exposes ten Gold tables
+through Trino. The locked release-scale cohort contains 355 shards totaling 39.18 GB of compressed
+input. The deployed 5 GB OpenAlex dashboard has ten charts. A Trino check returned 2,361,088
+works with known publication year in that cohort.
+
+The GKE job inventory confirms completion of three measured rounds per variant for the selected
+join, skew and scale-out series on the nominal 5 GB, 20 GB and 39 GB cohorts. The quantitative
+comparison within each series remains to be filled from the run artifacts. A separate synthetic
+lab run verifies bounded citation PageRank, HyperLogLog++ and Parquet Bloom filtering.
+
+\textbf{Keywords}\enspace OpenAlex, Kubernetes, Spark, Iceberg, distributed joins, data skew,
+query plans, fault tolerance.

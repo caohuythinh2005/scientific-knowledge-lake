@@ -1,11 +1,14 @@
 """Orchestrate reproducible Bronze-to-Silver and Silver-to-Gold Spark jobs."""
 
+import hashlib
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
 from pyspark.sql import DataFrame
+from pyspark.sql import functions as sf
 
-from skl.analytics.research_metrics import compute_metrics
+from skl.analytics.gold_sql import load_queries
 from skl.config import Settings
 from skl.etl.bronze_to_silver import SILVER_TABLES, normalize, read_bronze
 from skl.ingestion.openalex_downloader import LockedSubset
@@ -77,19 +80,59 @@ def run_gold(
     silver: str,
     gold: str,
     ddl_root: Path,
+    gold_sql_root: Path | None = None,
 ) -> None:
     """Read one pinned Silver cohort and materialize the Gold workloads."""
     catalog = settings.iceberg_catalog_name
     source, target = f"{catalog}.{identifier(silver)}", f"{catalog}.{identifier(gold)}"
     dataset = subset.dataset_id
+    queries = load_queries(gold_sql_root or ddl_root.parent / "gold")
     evidence = Artifacts(settings, run_id)
     evidence.start()
     evidence.write_json("subset.json", subset.model_dump(mode="json"))
     with measured_session(settings, run_id, evidence) as spark:
         snapshots = pin_tables(spark, source, SILVER_TABLES, dataset)
-        apply_ddl(spark, ddl_root / "02_gold.sql", catalog, gold)
-        frames = compute_metrics(read_pinned(spark, source, snapshots))
-        names = _write_frames(frames, target, dataset, evidence)
+        for name, pinned in read_pinned(spark, source, snapshots).items():
+            pinned.createOrReplaceTempView(f"silver_{name}")
+        spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {target}")
+        names = []
+        inputs = json.dumps([dataset, source, snapshots], sort_keys=True)
+        definition = hashlib.sha256(inputs.encode())
+        for query in queries:
+            definition.update(json.dumps([query.name, query.sql]).encode())
+            if query.is_view:
+                spark.sql(query.sql).createOrReplaceTempView(query.name)
+                continue
+            table = f"{target}.{query.name}"
+            exists = spark.catalog.tableExists(table)
+            signature = definition.hexdigest()
+            matching = (
+                exists
+                and spark.sql(f"""
+                SELECT 1 FROM {table}.refs r JOIN {table}.snapshots s
+                ON r.snapshot_id = s.snapshot_id
+                WHERE r.name = 'main' AND s.summary['skl.gold-definition'] = '{signature}'
+            """).first()
+                is not None
+            )
+            if not matching:
+                frame = spark.sql(query.sql)
+                if not exists:
+                    writer = frame.limit(0).writeTo(table).using("iceberg")
+                    if query.partition_by:
+                        columns = [sf.col(name) for name in query.partition_by]
+                        writer = writer.partitionedBy(columns[0], *columns[1:])
+                    writer.create()
+                spark.sparkContext.setJobGroup(query.name, f"Write {table}")
+                write_with_plan(
+                    frame,
+                    table,
+                    dataset,
+                    evidence,
+                    snapshot_properties={"skl.gold-definition": signature},
+                )
+            names.append(query.name)
+            spark.table(table).createOrReplaceTempView(query.name)
         evidence.write_json(
             "metadata.json",
             {
@@ -97,6 +140,7 @@ def run_gold(
                 "input_namespace": silver,
                 "input_snapshot_ids": snapshots,
                 "namespace": gold,
+                "sql_queries": [query.name for query in queries],
                 "snapshot_ids": pin_tables(spark, target, tuple(names), dataset),
             },
         )

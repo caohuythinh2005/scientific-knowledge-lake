@@ -1,0 +1,63 @@
+% Shared figure macros for the report and defense slides.
+\definecolor{draftred}{HTML}{A12031}
+\definecolor{lakeblue}{HTML}{005A8C}
+\definecolor{lakepaleblue}{HTML}{EBF4F9}
+\definecolor{lakegreen}{HTML}{126D63}
+\newcommand{\Placeholder}[1]{\textcolor{draftred}{\texttt{[place holder]} #1}}
+\newcommand{\EvidenceImage}[4]{%
+  \IfFileExists{../figures/#1}{%
+    \includegraphics[width=.96\linewidth,height=#3,keepaspectratio]{../figures/#1}%
+  }{%
+    {\setlength{\fboxsep}{8pt}%
+    \fcolorbox{draftred!35}{draftred!4}{%
+      \parbox[c][#2][c]{.84\linewidth}{\centering\small\Placeholder{#4}}}}%
+  }%
+}
+\newcommand{\ArchitectureDiagram}{%
+\begin{tikzpicture}[
+  flow/.style={draw=lakeblue,fill=lakepaleblue,rounded corners=2pt,minimum height=.78cm,
+    text width=2.05cm,align=center,font=\small\bfseries,inner sep=3pt},
+  link/.style={-{Stealth[length=2mm]},thick,draw=lakeblue},
+  note/.style={font=\scriptsize,text=black!83,align=center}
+]
+\node[flow] (source) at (0,0) {OpenAlex\\snapshot};
+\node[flow] (ingest) at (2.9,0) {Shard\\ingestion};
+\node[flow] (bronze) at (5.8,0) {MinIO\\Bronze files};
+\node[flow] (spark) at (8.7,0) {Spark\\batch ETL};
+\node[flow] (tables) at (8.7,-1.45) {Iceberg\\on MinIO};
+\node[flow] (trino) at (5.8,-1.45) {Trino\\SQL serving};
+\node[flow] (bi) at (2.9,-1.45) {Superset\\dashboard};
+\node[note] at (8.7,-2.22) {REST Catalog backed by PostgreSQL};
+\draw[link] (source) -- (ingest);
+\draw[link] (ingest) -- (bronze);
+\draw[link] (bronze) -- (spark);
+\draw[link] (spark) -- (tables);
+\draw[link] (tables) -- (trino);
+\draw[link] (trino) -- (bi);
+\end{tikzpicture}}
+\newcommand{\SilverDiagram}{%
+\begin{tikzpicture}[
+  entity/.style={draw=lakeblue,fill=lakepaleblue,rounded corners=2pt,minimum height=.64cm,
+    minimum width=2.54cm,align=center,font=\scriptsize,inner sep=3pt},
+  relation/.style={draw=lakegreen,fill=lakegreen!7,rounded corners=2pt,minimum height=.64cm,
+    minimum width=2.54cm,align=center,font=\scriptsize,inner sep=3pt},
+  link/.style={-{Stealth[length=1.6mm]},draw=black!70},
+  label/.style={font=\tiny,fill=white,inner sep=1pt}
+]
+\node[entity] (sources) at (-3.45,1.6) {\textbf{sources}\\\texttt{source\_id}};
+\node[entity] (works) at (0,1.6) {\textbf{works}\\\texttt{work\_id}};
+\node[entity] (topics) at (3.45,1.6) {\textbf{topics}\\\texttt{topic\_id}};
+\node[relation] (citations) at (-3.45,0) {\textbf{work\_citations}\\citing and cited work};
+\node[relation] (links) at (0,0) {\textbf{work\_authorships}\\work, author, institution};
+\node[relation] (worktopics) at (3.45,0) {\textbf{work\_topics}\\work and topic};
+\node[entity] (institutions) at (-3.45,-1.57) {\textbf{institutions}\\\texttt{institution\_id}};
+\node[entity] (authors) at (0,-1.57) {\textbf{authors}\\\texttt{author\_id}};
+\draw[link] (sources) -- node[label]{1:N} (works);
+\draw[link] (topics) -- node[label]{1:N} (works);
+\draw[link] (works) -- node[label]{1:N} (links);
+\draw[link] (works.south west) -- node[label,pos=.57]{1:N, two roles} (citations.north);
+\draw[link] (works.south east) -- node[label,pos=.53]{1:N} (worktopics.north west);
+\draw[link] (topics) -- node[label]{1:N} (worktopics);
+\draw[link] (authors) -- node[label]{1:N} (links);
+\draw[link] (institutions.east) -- node[label,pos=.55]{1:N} (links.south west);
+\end{tikzpicture}}

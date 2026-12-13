@@ -1,5 +1,5 @@
 database_name: OpenAlex Lakehouse
-sqlalchemy_uri: trino://skl_analyst@trino:8080/iceberg/gold
+sqlalchemy_uri: trino://skl_analyst@trino:8080/iceberg/serving
 expose_in_sqllab: true
 allow_file_upload: false
 extra: {}

@@ -216,6 +216,7 @@ def measured_session(
             "spark.sql.join.preferSortMergeJoin",
             "spark.sql.adaptive.coalescePartitions.enabled",
             "spark.speculation",
+            "spark.shuffle.compress",
             "spark.task.maxFailures",
             "spark.kubernetes.container.image",
         )

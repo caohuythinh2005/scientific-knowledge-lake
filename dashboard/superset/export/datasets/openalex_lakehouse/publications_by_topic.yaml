@@ -1,5 +1,5 @@
 table_name: publications_by_topic
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: ad428d8c-7184-532c-8093-9a60198a550c
@@ -33,3 +33,4 @@ metrics:
 - metric_name: publications
   verbose_name: Publications
   expression: SUM(publication_count)
+sql: null

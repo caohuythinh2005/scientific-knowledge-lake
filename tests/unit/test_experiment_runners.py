@@ -125,14 +125,32 @@ def test_peer_workload_selects_its_suite(cluster: Path) -> None:
         WORKLOAD="peers",
         PEER_SAMPLE="256",
         SALT_BUCKETS="32",
+        SKEW_THRESHOLD="1m",
     )
     for line in result.stdout.splitlines():
         if line.startswith("[dry-run]"):
             assert ("--salt-buckets 32" in line) == (" salted" in line)
+            assert ("--skew-threshold 1m" in line) == (" aqe" in line)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.count("benchmark skew_peers ") == 12
-    assert result.stdout.count("--peer-sample 256") == 12
-    assert result.stdout.count("benchmark skew_peers salted_hot ") == 3
+    assert result.stdout.count("benchmark skew_peers ") == 18
+    assert result.stdout.count("--peer-sample 256") == 18
+    for variant in ("aqe_raw", "salted_hot", "broadcast_hot"):
+        assert result.stdout.count(f"benchmark skew_peers {variant} ") == 3
+
+
+def test_variants_select_a_subset_in_order(cluster: Path) -> None:
+    result = run(
+        cluster,
+        "skew_mitigation",
+        DATASET,
+        DRY_RUN="true",
+        WORKLOAD="peers",
+        REPS="1",
+        VARIANTS="broadcast_hot sort_merge",
+        PREFIX="pytest",
+    )
+    assert result.returncode == 0, result.stderr
+    assert jobs(result.stdout) == ["pytest-r1-broadcast-hot", "pytest-r1-sort-merge"]
 
 
 def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None:
@@ -161,6 +179,8 @@ def test_scale_out_covers_every_cohort_and_executor_count(cluster: Path) -> None
         ("join_strategy", {"SKL_DATASET_ID": DATASET, "PREFIX": "x" * 40}),
         ("join_strategy", {"SKL_DATASET_ID": DATASET, "WARMUP_RUNS": "some"}),
         ("skew_mitigation", {"SKL_DATASET_ID": DATASET, "WORKLOAD": "unknown"}),
+        ("skew_mitigation", {"SKL_DATASET_ID": DATASET, "VARIANTS": "salted_hot"}),
+        ("skew_mitigation", {"SKL_DATASET_ID": DATASET, "WORKLOAD": "peers", "VARIANTS": " "}),
     ],
 )
 def test_bad_input_stops_before_any_job(cluster: Path, suite: str, env: dict[str, str]) -> None:

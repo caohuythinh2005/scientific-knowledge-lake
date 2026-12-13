@@ -1,5 +1,5 @@
 table_name: institution_output
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: c419aa2b-bfa8-57ae-881a-91c49fa66283
@@ -33,3 +33,4 @@ metrics:
 - metric_name: publications
   verbose_name: Publications
   expression: SUM(publication_count)
+sql: null

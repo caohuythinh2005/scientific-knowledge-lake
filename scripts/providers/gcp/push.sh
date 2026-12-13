@@ -6,9 +6,11 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo_dir"
 # shellcheck source=scripts/lib/common.sh
 source "$repo_dir/scripts/lib/common.sh"
+# shellcheck source=scripts/providers/gcp/project-config.sh
+source "$repo_dir/scripts/providers/gcp/project-config.sh"
 
 TAG="gcp-push"
-GCP_PROJECT=${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}
+GCP_PROJECT=${GCP_PROJECT:-}
 GCP_REGION=${GCP_REGION:-$(gcloud config get-value compute/region 2>/dev/null || true)}
 if [[ -z "$GCP_REGION" || "$GCP_REGION" == "(unset)" ]]; then
   GCP_REGION="us-central1"
@@ -30,7 +32,7 @@ Docker, build and push minio/spark/superset images (auto-retrying on network
 errors until complete), and publish output/images.env.
 
 Options:
-  --project ID      GCP project ID (default: GCP_PROJECT or active gcloud project)
+  --project ID      GCP project ID (default: GCP_PROJECT or local config, then active gcloud project)
   --region REGION   Artifact Registry region (default: GCP_REGION or us-central1)
   --repo NAME       Artifact Registry repository name (default: skl)
   --tag TAG         Image tag to build and push (default: UTC timestamp vYYYYMMDD-HHMMSS)
@@ -90,6 +92,7 @@ while (($# > 0)); do
 done
 
 skl_require_cmds "$TAG" gcloud
+GCP_PROJECT=$(skl_gcp_project "$GCP_PROJECT" "$repo_dir")
 
 if [[ "$VERIFY_ONLY" == true ]]; then
   skl_load_images_env || skl_die "$TAG" "output/images.env not found. Run 'make cloud-push' first."

@@ -1,0 +1,64 @@
+\chapter{Results and evidence}
+
+\section{Cloud execution and dashboard}
+The GKE Job inventory checked on December 12, 2026 records nine measured completions for each
+selected join, skew and scale-out series on the nominal 5 GB, 20 GB and 39 GB cohorts. It also
+records six measured partition-layout jobs and one baseline/recovery smoke pair. These counts
+establish execution coverage. Each performance claim below needs the corresponding timed
+query results, plans and metrics.
+
+The cloud Superset dashboard for the nominal 5 GB OpenAlex cohort exposes ten charts backed by
+\Path{gold_05gb} and \Path{silver_05gb}. A Trino query counted 2,361,088 works with known
+publication year. Larger-cohort serving requires the corresponding Gold publication and
+dashboard configuration.
+
+\begin{figure}[H]
+\centering\EvidenceImage{cloud-dashboard.png}{24mm}{82mm}{Cloud Superset screenshot on the OpenAlex 5 GB Gold schema}
+\caption{Dashboard evidence slot for the GKE deployment.}
+\end{figure}
+
+\section{Matched performance comparisons}
+\begin{table}[H]
+\centering
+\caption{System results to complete from the matched trial artifacts}
+\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}Y Y@{}}
+\toprule
+Experiment & Results to insert & Interpretation to support \\
+\midrule
+Join strategy & \Placeholder{median runtime and shuffle read/write for each strategy} &
+\Placeholder{plan operators and spill or peak memory comparison} \\
+Skew & \Placeholder{heavy-key frequency and task median/p95/max} &
+\Placeholder{AQE split or salting effect and wall-time change} \\
+Scale-out & \Placeholder{1/2/4-executor medians by cohort} &
+\Placeholder{speedup, efficiency and weak-scaling discussion} \\
+Partitioning & \Placeholder{files, bytes, shuffle and latency for both layouts} &
+\Placeholder{quantified pruning and small-file trade-off} \\
+Fault recovery & \Placeholder{fault timestamp, detection and retried task/stage counts} &
+\Placeholder{paired runtime overhead and output checksum match} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering\EvidenceImage{cloud-benchmarks.png}{25mm}{75mm}{Benchmark chart with median runtime and shuffle measurements}
+\caption{Cloud benchmark comparison to attach from the final run summary.}
+\end{figure}
+
+\section{Stretch experiments on the synthetic lab}
+The functional runs used 16,000 synthetic works and Spark \Path{local[2]}. The bounded PageRank
+run used 400 vertices and 1,605 citation edges. After 10 iterations, scores summed to
+approximately 1, with a final L1 change of 0.0053. HyperLogLog++ estimated 608 distinct authors
+against an exact 600 for 2023, corresponding to a 1.33\% observed relative error at configured
+RSD 0.05.
+
+On the same Iceberg snapshot, the Trino equality query returned the same result in both Bloom
+filter modes. Physical input fell from 8,436,423 bytes to 1,054,662 bytes, about 87.5\% less
+in this run. The two timed repetitions per mode support a functional check of data skipping.
+\Placeholder{repeat the stretch measurements on a selected OpenAlex cohort}. Run summaries and
+plan excerpts are available with the experiment sources \cite{stretchrepo}.
+
+\begin{figure}[H]
+\centering
+\input{../figures/bloom_scan}
+\caption{Local Trino 476 equality scan with the Parquet Bloom reader disabled and enabled. Physical bytes measure input I/O for this synthetic trial.}
+\end{figure}
