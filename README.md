@@ -91,14 +91,16 @@ for full SKU pricing.
 ```bash
 ./scripts/providers/gcp/run-silver.sh all --dry-run
 ./scripts/providers/gcp/run-gold.sh all --dry-run
-./scripts/providers/gcp/run-gold.sh all --push --resume
+./scripts/providers/gcp/update-spark.sh          # only after changing src/skl or the Spark Dockerfile
+./scripts/providers/gcp/run-gold.sh all --resume
 ```
 
 Name one or more cohorts instead of `all`, for example `run-gold.sh 05gb 39gb`. Each cohort is a
 lock file `configs/scale/<name>.lock.json` (`05gb`, `20gb`, `39gb`); its dataset ID is derived from
 the lock content and it publishes to `silver_<name>` and `gold_<name>`. Add a lock file to add a
 cohort. The runner connects to the existing
-GKE cluster and reuses the published Spark image. It checks for each cohort's manifest in the
+GKE cluster and uses the Spark image last published by `update-spark.sh` or `make cloud-push`,
+whichever is newer. It checks for each cohort's manifest in the
 shared Bronze bucket, then checks the current Iceberg snapshots against the dataset ID.
 It skips complete stages, waits for existing matching Jobs, and submits any missing jobs in
 order. It stops if a target table or active Job belongs to a different dataset. The dry run
@@ -108,7 +110,7 @@ pool when requested.
 Completed stages appear in green in an interactive terminal. The waiting line shows elapsed
 time and the most recent Kubernetes pod count. Set `SKL_KUBE_POLL_SECONDS` to change how
 often the runner polls the API. Closing the terminal leaves submitted Spark jobs running on
-Kubernetes. Rerun the same command without `--push` to reconnect and submit any remaining jobs.
+Kubernetes. Rerun the same command to reconnect and submit any remaining jobs.
 
 Gold discovers the numbered Spark SQL files in `sql/gold/` in filename order. Add a file such
 as `90_work_count.sql` with `SELECT count(*) AS work_count FROM silver_works` to publish a
@@ -117,7 +119,7 @@ as `90_work_count.sql` with `SELECT count(*) AS work_count FROM silver_works` to
 sets the layout for a new Iceberg table. Silver inputs use the `silver_<table>` names and
 read pinned snapshots.
 
-Use `--push` once to publish a Spark image with the SQL runner. After that, adding SQL files
+Run `update-spark.sh` once to publish a Spark image with the SQL runner. After that, adding SQL files
 does not require rebuilding the image. The Gold Bash runner mounts the definitions in each
 Spark driver Job through an immutable ConfigMap. The Spark runner reuses table snapshots
 whose Silver inputs and ordered SQL definitions match.
