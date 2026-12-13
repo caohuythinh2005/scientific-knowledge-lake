@@ -112,11 +112,12 @@ def gold(
     gold_namespace: str = "gold",
     ddl_root: Path = Path("sql/ddl"),
     fixture_root: Path | None = None,
+    gold_sql_root: Path | None = None,
 ) -> None:
     """Publish analytical marts from pinned Silver snapshots."""
     settings = get_settings()
     subset = _job_subset(settings, dataset_id, fixture_root)
-    run_gold(settings, subset, run_id, silver_namespace, gold_namespace, ddl_root)
+    run_gold(settings, subset, run_id, silver_namespace, gold_namespace, ddl_root, gold_sql_root)
 
 
 @app.command("benchmark")
@@ -169,13 +170,13 @@ def stretch(
     silver_namespace: str = "silver",
     year: int = 2023,
     rsd: float = 0.05,
-    max_vertices: int = 10000,
+    max_vertices: int = 0,
     iterations: int = 10,
     repetitions: int = 3,
     file_partitions: int = 16,
     fixture_root: Path | None = None,
 ) -> None:
-    """Run PageRank, approximate author counts, or Parquet Bloom filter measurements."""
+    """Run citation PageRank, approximate counts, Bloom filters, or partition evolution."""
     settings = get_settings()
     subset = _job_subset(settings, dataset_id, fixture_root)
     run_stretch(

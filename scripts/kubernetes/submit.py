@@ -59,8 +59,10 @@ def _launch_options(name: str, image: str, cpu: int, memory: int, overhead: int)
 
 def _submit(document: dict[str, Any], apply: bool = False) -> None:
     action = "apply" if apply else "create"
+    context = os.environ.get("SKL_KUBECTL_CONTEXT")
+    kubectl = ["kubectl", "--context", context] if context else ["kubectl"]
     subprocess.run(
-        ["kubectl", "-n", NAMESPACE, action, "-f", "-"],
+        [*kubectl, "-n", NAMESPACE, action, "-f", "-"],
         input=json.dumps(document),
         text=True,
         check=True,
@@ -71,6 +73,7 @@ def main() -> None:
     """Create a Spark driver or ingestion Job and optionally mount a locked subset."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--locked-manifest", type=Path)
+    parser.add_argument("--gold-sql-dir", type=Path)
     parser.add_argument("job_name")
     parser.add_argument("command", choices=(*sorted(SPARK_COMMANDS), "ingest", "publish-fixture"))
     arguments, remaining = parser.parse_known_args()
@@ -79,6 +82,8 @@ def main() -> None:
         parser.error("Use a lowercase Job name of at most 37 characters")
     if (arguments.command == "ingest") != (arguments.locked_manifest is not None):
         parser.error("Pass --locked-manifest only for the ingest command")
+    if arguments.gold_sql_dir is not None and arguments.command != "gold":
+        parser.error("Pass --gold-sql-dir only for the gold command")
     if "--" in remaining:
         remaining.remove("--")
     image = os.environ.get("SKL_SPARK_IMAGE", "skl/spark:dev")
@@ -112,6 +117,28 @@ def main() -> None:
         mounts.append({"name": "subset", "mountPath": "/opt/skl/subset", "readOnly": True})
         volumes.append({"name": "subset", "configMap": {"name": f"{name}-subset"}})
         remaining.insert(0, "/opt/skl/subset/subset.json")
+    if arguments.gold_sql_dir:
+        definitions = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in sorted(arguments.gold_sql_dir.glob("*.sql"))
+        }
+        if not definitions:
+            parser.error("The Gold SQL directory has no .sql files")
+        if len(json.dumps(definitions).encode()) > 900_000:
+            parser.error("The Gold SQL files exceed the Kubernetes ConfigMap size budget")
+        _submit(
+            {
+                "apiVersion": "v1",
+                "kind": "ConfigMap",
+                "metadata": {"name": f"{name}-sql"},
+                "immutable": True,
+                "data": definitions,
+            },
+            apply=True,
+        )
+        mounts.append({"name": "gold-sql", "mountPath": "/opt/skl/gold-sql", "readOnly": True})
+        volumes.append({"name": "gold-sql", "configMap": {"name": f"{name}-sql"}})
+        remaining.extend(("--gold-sql-root", "/opt/skl/gold-sql"))
     resources = {"cpu": str(cpu), "memory": f"{memory + overhead}Mi"}
     event_logs = os.environ.get("SKL_KEEP_SPARK_EVENT_LOGS", "false").lower()
     if event_logs not in {"true", "false"}:

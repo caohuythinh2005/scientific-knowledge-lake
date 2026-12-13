@@ -11,9 +11,11 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$repo_dir"
 # shellcheck source=scripts/lib/common.sh
 source "$repo_dir/scripts/lib/common.sh"
+# shellcheck source=scripts/providers/gcp/project-config.sh
+source "$repo_dir/scripts/providers/gcp/project-config.sh"
 
 TAG="gcp-join"
-GCP_PROJECT=${GCP_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}
+GCP_PROJECT=${GCP_PROJECT:-}
 GCP_ZONE=${GCP_ZONE:-$(gcloud config get-value compute/zone 2>/dev/null || true)}
 if [[ -z "$GCP_ZONE" || "$GCP_ZONE" == "(unset)" ]]; then
   GCP_ZONE="us-central1-a"
@@ -85,6 +87,7 @@ while (($# > 0)); do
 done
 
 skl_require_cmds "$TAG" gcloud kubectl gke-gcloud-auth-plugin
+GCP_PROJECT=$(skl_gcp_project "$GCP_PROJECT" "$repo_dir")
 
 if [[ -z "$GCP_PROJECT" || "$GCP_PROJECT" == "(unset)" ]]; then
   if [[ "$DRY_RUN" == true ]]; then

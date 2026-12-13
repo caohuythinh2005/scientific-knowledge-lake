@@ -8,18 +8,27 @@ from urllib.parse import urlparse
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as sf
 
-from skl.analytics.pagerank import citation_pagerank
+from skl.analytics.pagerank import citation_pagerank, graphframes_pagerank
+from skl.benchmarks.partition_evolution import partition_evolution
 from skl.config import Settings
 from skl.ingestion.openalex_downloader import LockedSubset
 from skl.utils.artifacts import Artifacts
 from skl.utils.spark_metrics import measured_session
 from skl.utils.tables import identifier, pin_tables, read_pinned, write_with_plan
 
-StretchSuite = Literal["pagerank", "approximate", "data-skipping"]
+StretchSuite = Literal[
+    "pagerank", "graphframes-pagerank", "approximate", "data-skipping", "partition-evolution"
+]
 _INPUTS = {
     "pagerank": ("work_citations",),
+    "graphframes-pagerank": ("work_citations",),
     "approximate": ("works", "work_authorships"),
     "data-skipping": ("works",),
+    "partition-evolution": ("works",),
+}
+_RANKERS = {
+    "pagerank": citation_pagerank,
+    "graphframes-pagerank": graphframes_pagerank,
 }
 
 
@@ -157,14 +166,16 @@ def run_stretch(
     *,
     year: int = 2023,
     rsd: float = 0.05,
-    max_vertices: int = 10000,
+    max_vertices: int = 0,
     iterations: int = 10,
     repetitions: int = 3,
     file_partitions: int = 16,
 ) -> None:
     """Run one stretch experiment on pinned Silver inputs and retain reproducible evidence."""
-    if not 1 <= max_vertices <= 100000 or not 1 <= iterations <= 30:
-        raise ValueError("Use 1–100,000 PageRank vertices and 1–30 iterations")
+    if not (max_vertices == 0 or 1 <= max_vertices <= 100000) or not 1 <= iterations <= 30:
+        raise ValueError(
+            "Use 0 (full citation graph) or 1–100,000 PageRank vertices and 1–30 iterations"
+        )
     if not 1000 <= year <= 9999 or not 0.01 <= rsd <= 0.2 or repetitions < 1:
         raise ValueError(
             "Use a valid year, relative standard deviation in [0.01, 0.2], and repetitions"
@@ -202,13 +213,12 @@ def run_stretch(
             },
         )
         result: dict[str, Any]
-        if suite == "pagerank":
-            spark.sparkContext.setCheckpointDir(
-                _checkpoint_directory(settings.evidence_uri, run_id)
-            )
-            with citation_pagerank(
-                inputs["work_citations"], max_vertices, iterations, evidence
-            ) as (
+        if suite in _RANKERS:
+            if suite == "pagerank":
+                spark.sparkContext.setCheckpointDir(
+                    _checkpoint_directory(settings.evidence_uri, run_id)
+                )
+            with _RANKERS[suite](inputs["work_citations"], max_vertices, iterations, evidence) as (
                 ranks,
                 statistics,
             ):
@@ -217,6 +227,8 @@ def run_stretch(
                 result = {**statistics, "table": table, "snapshot_id": output[output_name]}
         elif suite == "approximate":
             result = _approximate(inputs, year, rsd, repetitions, evidence)
+        elif suite == "partition-evolution":
+            result = partition_evolution(inputs["works"], table, subset.dataset_id, year, evidence)
         else:
             spark.sparkContext.setJobGroup(
                 "bloom-layout", "Write Parquet with work-ID Bloom filters"

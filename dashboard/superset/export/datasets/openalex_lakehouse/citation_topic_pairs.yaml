@@ -1,5 +1,5 @@
 table_name: citation_topic_pairs
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: 7fdac82a-1b18-5e58-b042-8cf6403cb005
@@ -33,6 +33,4 @@ metrics:
 - metric_name: citations
   verbose_name: In-cohort citations
   expression: SUM(edge_count)
-sql: SELECT e.citing_year AS publication_year, a.display_name AS citing_topic, b.display_name AS cited_topic,
-  e.edge_count FROM iceberg.gold.topic_citation_edges AS e JOIN iceberg.silver.topics AS a ON e.citing_topic_id
-  = a.topic_id JOIN iceberg.silver.topics AS b ON e.cited_topic_id = b.topic_id
+sql: null

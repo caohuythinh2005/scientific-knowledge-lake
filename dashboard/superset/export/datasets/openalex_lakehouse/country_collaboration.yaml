@@ -1,5 +1,5 @@
 table_name: country_collaboration
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: e09b0e6b-6b3e-5c1e-aaa4-84f013cb1155
@@ -33,3 +33,4 @@ metrics:
 - metric_name: collaborations
   verbose_name: Shared works
   expression: SUM(collaboration_count)
+sql: null

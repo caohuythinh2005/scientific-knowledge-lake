@@ -72,9 +72,12 @@ def main() -> None:
     parser.add_argument("--expected-works", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--credentials", type=Path, required=True)
+    parser.add_argument("--gold-tables", nargs="+", required=True)
     args = parser.parse_args()
     silver = [row[0] for row in query("SHOW TABLES FROM iceberg.silver")]
     gold = [row[0] for row in query("SHOW TABLES FROM iceberg.gold")]
+    serving = query("SELECT gold_namespace FROM iceberg.serving.serving_cohort")[0][0]
+    served_works = query("SELECT sum(publication_count) FROM iceberg.serving.citation_bands")[0][0]
     years = query("""
         SELECT publication_year, sum(publication_count)
         FROM iceberg.gold.citation_distribution
@@ -88,7 +91,10 @@ def main() -> None:
     citation_edges = query("SELECT count(*) FROM iceberg.silver.work_citations")[0][0]
     if (
         len(silver) != 8
-        or len(gold) != 10
+        or len(gold) != len(args.gold_tables)
+        or set(gold) != set(args.gold_tables)
+        or serving != "gold"
+        or served_works != work_count
         or work_count != args.expected_works
         or sum(row[1] for row in years) != work_count
         or collaboration <= 0
@@ -101,6 +107,7 @@ def main() -> None:
     evidence = {
         "silver_tables": silver,
         "gold_tables": gold,
+        "serving_namespace": serving,
         "works": work_count,
         "publication_count_by_year": years,
         "cross_country_pair_occurrences": collaboration,

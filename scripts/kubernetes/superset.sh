@@ -7,20 +7,28 @@ source "$repo_dir/scripts/lib/common.sh"
 
 tag=superset
 port=18089
-dashboard=scientific-knowledge-lake-openalex-5gb
+dashboard=scientific-knowledge-lake
 show_credentials=false
+cohort=
 
 usage() {
   cat <<'EOF'
-Usage: scripts/kubernetes/superset.sh [OPTIONS]
+Usage: scripts/kubernetes/superset.sh <COHORT> [OPTIONS]
+       scripts/kubernetes/superset.sh --credentials
 
-Forward Superset from the current Kubernetes context to localhost.
-Replace an existing Superset tunnel for the same context. If another process
-holds the requested port, use the next available port.
+Open the dashboard for one cohort (a configs/scale/<COHORT>.lock.json name such
+as 05gb, 20gb or 39gb):
+  1. point iceberg.serving at gold_<COHORT> (scripts/kubernetes/serve.sh);
+  2. import dashboard/superset/export, overwriting the matching connection,
+     datasets, charts and dashboard (infra/images/superset_import.py);
+  3. forward Superset to localhost and print the URL and admin login.
+Serving is shared: switching changes the dashboard for every viewer. The cluster
+is SKL_KUBECTL_CONTEXT or the current context. An existing Superset tunnel for the
+same context is replaced; if another process holds the port, the next one is used.
 
   --port PORT       Local port (default: 18089)
-  --dashboard SLUG  Slug of an existing dashboard (default: scientific-knowledge-lake-openalex-5gb)
-  --credentials     Print the deployed Superset admin credentials and exit
+  --dashboard SLUG  Slug of the dashboard to open (default: scientific-knowledge-lake)
+  --credentials     Print the admin login and exit
   -h, --help        Show this help message
 EOF
 }
@@ -38,7 +46,8 @@ while (($#)); do
       ;;
     --credentials) show_credentials=true ;;
     -h|--help) usage; exit 0 ;;
-    *) skl_die "$tag" "Unknown option: $1 (run with --help for usage)" ;;
+    -*) skl_die "$tag" "Unknown option: $1 (run with --help for usage)" ;;
+    *) [[ -z "$cohort" ]] || skl_die "$tag" "Open one cohort at a time"; cohort=$1 ;;
   esac
   shift
 done
@@ -48,12 +57,18 @@ done
 [[ "$dashboard" =~ ^[a-zA-Z0-9_-]+$ ]] \
   || skl_die "$tag" "Dashboard slug must contain only letters, numbers, underscores, or hyphens"
 
+if [[ "$show_credentials" == false && -z "$cohort" ]]; then
+  usage >&2
+  exit 2
+fi
+
 skl_require_cmds "$tag" kubectl
-context=$(kubectl config current-context) || skl_die "$tag" "Select the target Kubernetes context first"
+context=${SKL_KUBECTL_CONTEXT:-$(kubectl config current-context)} \
+  || skl_die "$tag" "Select the target Kubernetes context first"
 [[ -n "$context" ]] || skl_die "$tag" "Select the target Kubernetes context first"
 kube=(kubectl --context "$context" -n skl-platform)
 
-if ! "${kube[@]}" wait --for=condition=Available deployment/superset --timeout=20s >&2; then
+if ! "${kube[@]}" wait --for=condition=Available deployment/superset --timeout=20s >/dev/null; then
   "${kube[@]}" get pods -l app=superset -o wide >&2 || true
   skl_die "$tag" "Superset is not available on $context. Check node and pod scheduling status."
 fi
@@ -62,6 +77,31 @@ if [[ "$show_credentials" == true ]]; then
   exec "${kube[@]}" exec deploy/superset -c superset -- sh -ec \
     'printf "Username: %s\nPassword: %s\n" "$SUPERSET_ADMIN_USERNAME" "$SUPERSET_ADMIN_PASSWORD"'
 fi
+
+SKL_KUBECTL_CONTEXT="$context" "$repo_dir/scripts/kubernetes/serve.sh" "$cohort"
+
+{
+  skl_require_cmds "$tag" python3
+  bundle=$(mktemp --suffix=.zip)
+  trap 'rm -f "$bundle"' EXIT
+  rm -f "$bundle"
+  (cd "$repo_dir/dashboard/superset" && python3 -m zipfile -c "$bundle" export)
+  "${kube[@]}" exec -i deploy/superset -c superset -- sh -ec \
+    'cat > /tmp/skl-dashboard.zip' < "$bundle"
+  "${kube[@]}" exec -i deploy/superset -c superset -- sh -ec \
+    'cat > /tmp/skl-import.py' < "$repo_dir/infra/images/superset_import.py"
+  # `superset import-dashboards` keeps existing databases, datasets and charts, so use the
+  # overwriting importer. Superset logs start-up warnings; show them only on failure.
+  if ! log=$("${kube[@]}" exec deploy/superset -c superset -- sh -ec \
+    'python /tmp/skl-import.py /tmp/skl-dashboard.zip "$SUPERSET_ADMIN_USERNAME"
+     rm -f /tmp/skl-dashboard.zip /tmp/skl-import.py' 2>&1); then
+    printf '%s\n' "$log" >&2
+    skl_die "$tag" "Superset could not import dashboard/superset/export."
+  fi
+  skl_log "$tag" "Imported dashboard/superset/export"
+  rm -f "$bundle"
+  trap - EXIT
+}
 
 skl_require_cmds "$tag" ss ps
 listeners=$(ss -H -ltnp "sport = :$port")
@@ -103,6 +143,10 @@ if ((port != preferred_port)); then
 fi
 
 skl_log "$tag" "Kubernetes context: $context"
+printf 'Cohort:    %s\n' "$cohort"
 printf 'Dashboard: http://127.0.0.1:%s/superset/dashboard/%s/\n' "$port" "$dashboard"
+"${kube[@]}" exec deploy/superset -c superset -- sh -ec \
+  'printf "Login:     %s / %s\n" "$SUPERSET_ADMIN_USERNAME" "$SUPERSET_ADMIN_PASSWORD"' \
+  || skl_warn "$tag" "Could not read the admin login; use --credentials."
 printf 'Keep this terminal open. Press Ctrl+C to stop forwarding.\n'
 exec "${kube[@]}" port-forward --address 127.0.0.1 svc/superset "$port:8088"

@@ -1,5 +1,5 @@
 table_name: topic_growth
-schema: gold
+schema: serving
 filter_select_enabled: true
 database_uuid: bf19a956-92c7-5351-bb33-14084388c7bb
 uuid: 4bb773d7-3842-5b3c-ba76-5d30223807ec
@@ -43,3 +43,4 @@ metrics:
 - metric_name: publications
   verbose_name: Publications
   expression: SUM(publication_count)
+sql: null

@@ -17,6 +17,7 @@ htmlcov/
 # Environment & Secrets
 .env
 .env.local
+/configs/gcp.local.env
 *.pem
 *.key
 kubeconfig*

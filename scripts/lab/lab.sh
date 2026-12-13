@@ -148,10 +148,15 @@ serve() {
     wait_http http://127.0.0.1:18080/v1/info '"starting":false'
     wait_http http://127.0.0.1:18088/health
     configure_cluster
+    # The dashboard reads iceberg.serving; serve the synthetic Gold namespace as cohort "gold".
+    SKL_TRINO_EXEC="docker compose --env-file $env_file -f infra/compose/compose.yaml exec -T trino trino" \
+        scripts/kubernetes/serve.sh --namespace gold
     compose exec -T superset /bin/sh -ec \
         'superset import-dashboards -p /app/skl/dashboard.zip -u "$SUPERSET_ADMIN_USERNAME"'
+    # shellcheck disable=SC2046  # one Gold table name per word
     python3 scripts/lab/verify.py --expected-works "$work_count" \
-        --credentials "$env_file" --output "$state_dir/verification.json"
+        --credentials "$env_file" --output "$state_dir/verification.json" \
+        --gold-tables $(python3 src/skl/analytics/gold_sql.py sql/gold)
 }
 
 case "${1:-up}" in
