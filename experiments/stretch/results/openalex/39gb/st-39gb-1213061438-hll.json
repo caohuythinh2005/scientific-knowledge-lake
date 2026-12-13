@@ -1,0 +1,56 @@
+{
+  "cohort": "39gb",
+  "metadata": {
+    "compressed_bytes": 39177630238,
+    "dataset_id": "openalex-2026-10-14-022e87778013cacffc027033",
+    "file_partitions": 16,
+    "iterations": 10,
+    "max_vertices": 0,
+    "repetitions": 3,
+    "rsd": 0.05,
+    "silver_namespace": "silver_39gb",
+    "snapshot_ids": {
+      "work_authorships": 2965971023846490850,
+      "works": 8434934007358369185
+    },
+    "suite": "approximate",
+    "year": 2023
+  },
+  "result": {
+    "absolute_error": 35377,
+    "measurements": {
+      "exact": [
+        {
+          "authors": 1520801,
+          "runtime_seconds": 35.98978822799836
+        },
+        {
+          "authors": 1520801,
+          "runtime_seconds": 33.94014202099788
+        },
+        {
+          "authors": 1520801,
+          "runtime_seconds": 34.49016085900075
+        }
+      ],
+      "hll": [
+        {
+          "authors": 1485424,
+          "runtime_seconds": 31.80012353899656
+        },
+        {
+          "authors": 1485424,
+          "runtime_seconds": 31.834907578006096
+        },
+        {
+          "authors": 1485424,
+          "runtime_seconds": 31.558669504003774
+        }
+      ]
+    },
+    "relative_error": 0.023262083599366386,
+    "total_runtime_seconds": 333.7101851769985
+  },
+  "run_id": "st-39gb-1213061438-hll",
+  "suite": "approximate"
+}
