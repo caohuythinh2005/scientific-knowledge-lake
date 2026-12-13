@@ -161,7 +161,8 @@ institutional collaboration, citation edges, benchmark output equality, and part
 The experiment harness covers [join strategies](experiments/join_strategy/README.md),
 [scale-out](experiments/scale_out/README.md), [skew](experiments/skew_mitigation/README.md),
 [partitioning](experiments/partitioning/README.md), and
-[executor recovery](experiments/fault_tolerance/README.md).
+[executor recovery](experiments/fault_tolerance/README.md). Run executor-loss trials on the
+OpenAlex cohorts with `./scripts/providers/gcp/run-fault-tolerance.sh all`.
 Each run pins Iceberg snapshots and records the subset, effective Spark configuration, formatted
 plans, stage DAGs, task metrics, and a deterministic output checksum. The
 [experiment protocol](docs/experiments-plan.md) describes how to compare runs and assemble the report.
