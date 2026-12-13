@@ -19,10 +19,11 @@ fetch_runs=()
 
 usage() {
   cat <<'EOF'
-Usage: scripts/kubernetes/run-stretch.sh <COHORT> [OPTIONS]
+Usage: scripts/kubernetes/run-stretch.sh <COHORT|all>... [OPTIONS]
 
-Run stretch experiments against a completed Silver cohort (a configs/scale/<COHORT>.lock.json
-name such as 05gb, 20gb or 39gb). The runner checks that the Silver inputs belong to the
+Run stretch experiments against completed Silver cohorts (configs/scale/<COHORT>.lock.json
+names such as 05gb, 20gb or 39gb; "all" selects every cohort, smallest first). Several cohorts
+run one after another in that order, and the runner stops at the first failure. The runner checks that the Silver inputs belong to the
 cohort's dataset, submits one Spark Job per suite in order, waits for each, and copies its
 metadata.json and result.json from the evidence bucket to
 experiments/stretch/results/openalex/<COHORT>/<RUN>.json. Silver is read, never written; each
@@ -53,8 +54,13 @@ SKL_SPARK_IMAGE with the published Spark image before submitting Jobs.
 EOF
 }
 
-cohort=
+cohorts=()
+options=()
 while (($#)); do
+  [[ "$1" == -* ]] || { cohorts+=("$1"); shift; continue; }
+  options+=("$1")
+  [[ "$1" =~ ^--(suite|max-vertices|iterations|repetitions|year|file-partitions|timeout|fetch)$ \
+    && $# -ge 2 ]] && options+=("$2")
   case "$1" in
     --suite)
       (($# >= 2)) || skl_die "$tag" "--suite requires a value"
@@ -89,19 +95,28 @@ while (($#)); do
     --dry-run) dry_run=true ;;
     -h|--help) usage; exit 0 ;;
     -*) skl_die "$tag" "Unknown option: $1" ;;
-    *) [[ -z "$cohort" ]] || skl_die "$tag" "Run one cohort at a time"; cohort=$1 ;;
   esac
   shift
 done
-[[ -n "$cohort" ]] || { usage >&2; exit 2; }
+((${#cohorts[@]})) || { usage >&2; exit 2; }
 ((${#suites[@]})) || suites=("${all_suites[@]}")
 [[ "$poll_seconds" =~ ^[1-9][0-9]{0,2}$ ]] \
   || skl_die "$tag" "SKL_KUBE_POLL_SECONDS must be a positive integer from 1 to 999."
 
 skl_require_cmds "$tag" kubectl python3
-row=$(python3 "$repo_dir/src/skl/ingestion/cohorts.py" --root "$cohort_dir" "$cohort") \
-  || skl_die "$tag" "Unknown cohort: $cohort"
-IFS=$'\t' read -r _ dataset silver _ _ <<< "$row"
+rows=$(python3 "$repo_dir/src/skl/ingestion/cohorts.py" --root "$cohort_dir" "${cohorts[@]}") \
+  || skl_die "$tag" "Unknown cohort in: ${cohorts[*]}"
+mapfile -t names < <(cut -f1 <<< "$rows")
+if ((${#names[@]} > 1)); then
+  ((${#fetch_runs[@]} == 0)) || skl_die "$tag" "--fetch takes exactly one cohort"
+  for name in "${names[@]}"; do
+    skl_log "$tag" "Cohort $name (${names[*]})"
+    "$0" "$name" "${options[@]}" || skl_die "$tag" "Cohort $name failed; later cohorts skipped."
+  done
+  exit 0
+fi
+cohort=${names[0]}
+IFS=$'\t' read -r _ dataset silver _ _ <<< "$rows"
 context=${SKL_KUBECTL_CONTEXT:-$(kubectl config current-context)}
 [[ -n "$context" ]] || skl_die "$tag" "Select a Kubernetes context first."
 kube=(kubectl --context "$context" -n skl-platform --request-timeout=60s)
