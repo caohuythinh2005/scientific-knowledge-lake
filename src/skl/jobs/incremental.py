@@ -3,7 +3,8 @@
 ``init`` copies an existing Silver cohort into a new namespace and records the raw work
 references. ``apply`` reads only the Bronze shards that the larger cohort adds, merges them,
 and compares every table with the full rebuild of that cohort. ``gold`` recomputes the Gold
-marts in full from the merged Silver tables and compares them the same way.
+tables in full from the merged Silver tables, with the same ordered ``sql/gold`` definitions as
+the regular Gold job, and compares them the same way.
 
 Silver keeps a citation only when both works are in the cohort, so a later cohort can make an
 older reference valid. ``work_references`` keeps every reference to make that possible.
@@ -17,7 +18,7 @@ from typing import Any
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as sf
 
-from skl.analytics.research_metrics import compute_metrics
+from skl.analytics.gold_sql import load_queries
 from skl.config import Settings, get_settings
 from skl.etl.bronze_to_silver import SILVER_TABLES, normalize, openalex_id, read_bronze
 from skl.ingestion.openalex_downloader import LockedSubset, Shard, fetch_subset
@@ -289,14 +290,30 @@ def recompute_gold(
     source = f"{catalog}.{identifier(args.silver)}"
     target = f"{catalog}.{identifier(args.namespace)}"
     expected = f"{catalog}.{identifier(args.expected)}"
-    apply_ddl(spark, args.ddl_root / "02_gold.sql", catalog, args.namespace)
+    queries = load_queries(args.gold_sql_root)
     snapshots = {name: _current(spark, f"{source}.{name}")[0] for name in SILVER_TABLES}
+    for name, pinned in read_pinned(spark, source, snapshots).items():
+        pinned.createOrReplaceTempView(f"silver_{name}")
+    spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {target}")
     names = []
     start = time.monotonic()
-    for name, frame in compute_metrics(read_pinned(spark, source, snapshots)):
-        spark.sparkContext.setJobGroup(name, f"Write {target}.{name}")
-        replace_rows(frame, f"{target}.{name}", args.dataset_id)
-        names.append(name)
+    for query in queries:
+        if query.is_view:
+            spark.sql(query.sql).createOrReplaceTempView(query.name)
+            continue
+        table = f"{target}.{query.name}"
+        frame = spark.sql(query.sql)
+        if not spark.catalog.tableExists(table):
+            writer = frame.limit(0).writeTo(table).using("iceberg")
+            if query.partition_by:
+                partitions = [sf.col(column) for column in query.partition_by]
+                writer = writer.partitionedBy(partitions[0], *partitions[1:])
+            writer.create()
+        spark.sparkContext.setJobGroup(query.name, f"Write {table}")
+        replace_rows(frame, table, args.dataset_id)
+        # Later definitions read the materialized table, as in the regular Gold job.
+        spark.table(table).createOrReplaceTempView(query.name)
+        names.append(query.name)
     seconds = time.monotonic() - start
     reference = read_pinned(
         spark, expected, pin_tables(spark, expected, tuple(names), args.dataset_id)
@@ -314,6 +331,7 @@ def recompute_gold(
     return {
         "dataset_id": args.dataset_id,
         "input_snapshot_ids": snapshots,
+        "gold_tables": names,
         "gold_seconds": round(seconds, 1),
         "comparison": comparison,
         "all_match": all(item["match"] for item in comparison.values()),
@@ -331,6 +349,12 @@ def main() -> None:
     parser.add_argument("--base-dataset-id", help="Cohort already in the target (apply)")
     parser.add_argument("--namespace", help="Target; defaults to silver_incr or gold_incr")
     parser.add_argument("--ddl-root", type=Path, default=Path("/opt/skl/sql/ddl"))
+    parser.add_argument(
+        "--gold-sql-root",
+        type=Path,
+        default=Path("/opt/skl/sql/gold"),
+        help="Ordered Gold SQL definitions (gold)",
+    )
     args = parser.parse_args()
     args.namespace = args.namespace or ("gold_incr" if args.mode == "gold" else "silver_incr")
     if args.namespace == args.expected:

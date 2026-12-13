@@ -1,4 +1,4 @@
-"""Check init and apply on a split synthetic cohort, using a throwaway local catalog."""
+"""Check init, apply and gold on a split synthetic cohort, using a throwaway local catalog."""
 
 import argparse
 import gzip
@@ -13,7 +13,7 @@ from skl.config import Settings
 from skl.etl import bronze_to_silver
 from skl.ingestion.fixture import generate_fixture
 from skl.ingestion.openalex_downloader import LockedSubset, Shard
-from skl.jobs.pipeline import run_silver
+from skl.jobs.pipeline import run_gold, run_silver
 from skl.utils.spark_session import build_spark_session
 
 job_path = Path(sys.argv[1])
@@ -78,9 +78,14 @@ job._bronze = lambda _settings, spark, subset: bronze_to_silver.read_bronze(
 job.read_bronze = lambda spark, _base, subset: bronze_to_silver.read_bronze(
     spark, (work / "bronze").as_uri(), subset
 )
-ddl = Path("/opt/skl/sql/ddl")
+# Use the image's SQL in the container and the checkout's SQL elsewhere.
+sql_root = Path("/opt/skl/sql")
+if not sql_root.is_dir():
+    sql_root = Path(__file__).resolve().parents[2] / "sql"
+ddl, gold_sql = sql_root / "ddl", sql_root / "gold"
 run_silver(settings, base, "base", "base_full", ddl, work / "bronze")
 run_silver(settings, target, "target", "target_full", ddl, work / "bronze")
+run_gold(settings, target, "target-gold", "target_full", "target_gold", ddl, gold_sql)
 
 spark = build_spark_session(settings=settings)
 options = {"namespace": "incr", "ddl_root": ddl}
@@ -104,9 +109,23 @@ for _ in range(2):  # The second apply checks that replaying a delta changes not
             ),
         )
     )
-rows = {name: value["incremental"]["rows"] for name, value in results[-1]["comparison"].items()}
+results.append(
+    job.recompute_gold(
+        spark,
+        settings,
+        argparse.Namespace(
+            dataset_id=target.dataset_id,
+            silver="incr",
+            namespace="incr_gold",
+            expected="target_gold",
+            gold_sql_root=gold_sql,
+        ),
+    )
+)
+print("SELFTEST gold", results[-1]["gold_tables"])
+rows = {name: value["incremental"]["rows"] for name, value in results[-2]["comparison"].items()}
 print("SELFTEST", [r["all_match"] for r in results], rows)
-for result in results[1:]:
+for result in results[1:-1]:
     print("SELFTEST time_travel", result["time_travel_ok"])
     print("SELFTEST added", {n: m.get("added-records", 0) for n, m in result["merges"].items()})
 assert all(r["all_match"] for r in results)

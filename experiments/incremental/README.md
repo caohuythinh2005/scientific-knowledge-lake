@@ -20,7 +20,13 @@ python experiments/incremental/submit.py <job> gold  <dataset_20gb> <run_id> --e
 
 `init` and `apply` write `silver_incr`, `gold` writes `gold_incr`. Each run records
 `result.json` under the evidence prefix and fails if any table differs from the full rebuild.
-`selftest.py` runs the same steps on a split synthetic cohort, including a replayed delta.
+`selftest.py` runs the same steps on a split synthetic cohort, including a replayed delta and
+the Gold step. Outside the image it uses the checkout's `sql/` and needs the Iceberg runtime jar:
+
+```bash
+PYSPARK_SUBMIT_ARGS="--jars output/dependencies/iceberg-spark-runtime-3.5_2.12-1.9.2.jar pyspark-shell" \
+  PYTHONPATH=src python experiments/incremental/selftest.py src/skl/jobs/incremental.py
+```
 
 ## Merge rules
 
@@ -29,7 +35,8 @@ python experiments/incremental/submit.py <job> gold  <dataset_20gb> <run_id> --e
 - `work_authorships`, `work_topics`: insert missing rows.
 - `work_citations`: Silver drops a reference while its target is outside the cohort. An extra
   `work_references` table keeps all of them, so older references can be resolved later.
-- Gold is **recomputed in full** from `silver_incr`. It is not incremental.
+- Gold is **recomputed in full** from `silver_incr` with the same ordered `sql/gold` definitions
+  as the regular Gold job (`--gold-sql-root`, default `/opt/skl/sql/gold`). It is not incremental.
 
 ## Cluster results (2026-12-12 and 13, 4 executors x 1 core x 2 GiB, one run each)
 
@@ -43,7 +50,9 @@ Row counts and order-independent checksums are equal for every table, and the pr
 snapshots stayed readable.
 
 Gold, recomputed in full from `silver_incr`, matched all 10 marts of `gold_20gb` (304 s of
-writes) and `gold_39gb` (432 s).
+writes) and `gold_39gb` (432 s). These runs used the earlier Python Gold definitions; the `gold`
+step now runs every `sql/gold` table, including `citation_bands`, `institution_pairs` and
+`citation_topic_pairs`. The Silver steps are unchanged.
 
 MERGE time covers the writes only. The full rebuild figure is the whole Job, including startup,
 so the two are not measured identically. Each step ran once.
