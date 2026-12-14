@@ -18,28 +18,49 @@ summarized in [Results](../results/README.md) and in Chapter 5 of the report.
   Jobs are kept, missing ones are submitted.
 
 Common settings for the shared runner (`experiments/lib/trials.sh`): `SKL_SILVER_NAMESPACE`,
-`SKL_EXECUTORS` (default 2), `SKL_SHUFFLE_PARTITIONS` (the reported runs use 32), `REPS`,
-`WARMUP_RUNS`, `PREFIX`, `DRY_RUN=true` and `SUMMARIZE=true`.
+`SKL_EXECUTORS`, `SKL_SHUFFLE_PARTITIONS`, `REPS`, `WARMUP_RUNS`, `PREFIX`, `VARIANTS`,
+`DRY_RUN=true` and `SUMMARIZE=true`.
+
+## Before you start
+
+The experiment runners submit Jobs with `scripts/kubernetes/submit.py` to the current kubectl
+context (or `SKL_KUBECTL_CONTEXT`) and need the Spark image that contains the benchmark code.
+`output/images.env` (from `make cloud-push`) can be older than the image published by
+`update-spark.sh`, so export the newest one:
+
+```bash
+./scripts/providers/gcp/update-spark.sh            # only after changing src/skl or the Dockerfile
+export SKL_SPARK_IMAGE=$(cat output/gcp/spark-<GCP_PROJECT_ID>.image)
+d05=$(python3 src/skl/ingestion/cohorts.py 05gb | cut -f2)   # dataset IDs from the cohort locks
+d20=$(python3 src/skl/ingestion/cohorts.py 20gb | cut -f2)
+d39=$(python3 src/skl/ingestion/cohorts.py 39gb | cut -f2)
+```
+
+The GCP wrappers (`scripts/providers/gcp/run-*.sh`) select the context and the newest image
+themselves. Add `DRY_RUN=true` to a runner, or `--dry-run` to a wrapper, to print the Jobs
+without submitting them.
 
 ## Runners
 
-`$dataset` is the cohort's dataset ID, printed by
-`python3 src/skl/ingestion/cohorts.py 39gb` (second column).
+The commands reproduce the configurations reported in Chapter 5 of the report: four executors
+and 32 shuffle partitions unless stated, `REPS=3`, `WARMUP_RUNS=2`. The runner defaults
+(2 executors, 200 partitions) are kept for backward compatibility, so set them explicitly.
 
-| Experiment | Command (39 GB example) | Variants |
-| --- | --- | --- |
-| [Join strategy](../../experiments/join_strategy/README.md) | `SKL_EXECUTORS=4 SKL_SILVER_NAMESPACE=silver_39gb experiments/join_strategy/run.sh "$dataset"` | sort-merge, broadcast of institutions, explicit repartition |
-| [Large-table citation join](../../experiments/citation_join/README.md) | `SKL_EXECUTORS=4 SKL_SILVER_NAMESPACE=silver_39gb experiments/citation_join/run.sh "$dataset"` | sort-merge, shuffled hash, broadcast (expected to fail from 20 GB) |
-| [Skew](../../experiments/skew_mitigation/README.md) | `SKL_EXECUTORS=4 SKL_SILVER_NAMESPACE=silver_39gb experiments/skew_mitigation/run.sh "$dataset"` | skew profile; sort-merge, AQE, AQE without shuffle compression, salting, hot-key salting, hot-key broadcast |
-| [Scale-out](../../experiments/scale_out/README.md) | `COHORTS="05gb:$d05:silver_05gb 20gb:$d20:silver_20gb 39gb:$d39:silver_39gb" experiments/scale_out/run.sh` | 1, 2 and 4 executors per cohort |
-| [Partitioning](../../experiments/partitioning/README.md) | `SKL_SILVER_NAMESPACE=silver_05gb experiments/partitioning/run.sh "$dataset"` | `year`, `year` + 32 work-ID buckets |
-| [Fault tolerance](../../experiments/fault_tolerance/README.md) | `./scripts/providers/gcp/run-fault-tolerance.sh all` | paired baseline and executor loss |
-| [Stretch goals](../../experiments/stretch/README.md) | `./scripts/providers/gcp/run-stretch.sh all`, or one requirement: `run-pagerank.sh`, `run-graphframes.sh`, `run-approximate.sh`, `run-bloom.sh`, `run-partition-evolution.sh` | PageRank, GraphFrames PageRank, HyperLogLog++, Bloom filter, partition evolution |
-| [Incremental updates](../../experiments/incremental/README.md) | `python experiments/incremental/submit.py <job> init\|apply\|gold ...` | Iceberg `MERGE` against a full rebuild |
-| Silver profile (EDA) | queries in [`experiments/eda/queries.sql`](../../experiments/eda/queries.sql), run in Trino per Silver schema | completeness, distributions, integrity |
+| Experiment | Command (39 GB unless stated) |
+| --- | --- |
+| [Join strategy](../../experiments/join_strategy/README.md) | `SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 SKL_SILVER_NAMESPACE=silver_39gb experiments/join_strategy/run.sh "$d39"` |
+| [Citation join](../../experiments/citation_join/README.md) | `SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 SKL_SILVER_NAMESPACE=silver_39gb experiments/citation_join/run.sh "$d39"` (the `broadcast` variant is expected to fail from 20 GB and is recorded as failed) |
+| Skew profile and [skew mitigation](../../experiments/skew_mitigation/README.md) | `WORKLOAD=peers PEER_SAMPLE=2024 SKEW_THRESHOLD=200k SKEW_FACTOR=1.5 ADVISORY_SIZE=1m SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 SKL_SILVER_NAMESPACE=silver_39gb experiments/skew_mitigation/run.sh "$d39"`; for 5 GB and 20 GB use `PEER_SAMPLE=64 ADVISORY_SIZE=128k` and `PEER_SAMPLE=1024 ADVISORY_SIZE=512k`. `VARIANTS="sort_merge aqe salted"` limits the run to the three main variants |
+| Salting sensitivity (20 GB) | `for b in 4 8 16 32; do WORKLOAD=peers PEER_SAMPLE=1024 SALT_BUCKETS=$b VARIANTS="salted salted_hot" REPS=2 PREFIX=sens20b$b SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 SKL_SILVER_NAMESPACE=silver_20gb experiments/skew_mitigation/run.sh "$d20"; done` |
+| [Scale-out](../../experiments/scale_out/README.md) | `SKL_SHUFFLE_PARTITIONS=32 COHORTS="05gb:$d05:silver_05gb 20gb:$d20:silver_20gb 39gb:$d39:silver_39gb" experiments/scale_out/run.sh` (1, 2 and 4 executors) |
+| Shuffle partition count | `for p in 8 16 32 64 128; do EXECUTOR_COUNTS=4 SKL_SHUFFLE_PARTITIONS=$p PREFIX=psw39p$p SKL_SILVER_NAMESPACE=silver_39gb experiments/scale_out/run.sh "$d39"; done` |
+| [Partitioning](../../experiments/partitioning/README.md) (5 GB) | `SKL_SILVER_NAMESPACE=silver_05gb experiments/partitioning/run.sh "$d05"` (2 executors, 200 partitions, filter year 2023) |
+| [Fault tolerance](../../experiments/fault_tolerance/README.md) | `./scripts/providers/gcp/run-fault-tolerance.sh 39gb --executors 2 --partitions 32` |
+| [Stretch goals](../../experiments/stretch/README.md) | `./scripts/providers/gcp/run-stretch.sh all`, or one requirement: `run-pagerank.sh`, `run-graphframes.sh`, `run-approximate.sh`, `run-bloom.sh`, `run-partition-evolution.sh` (same arguments) |
+| [Incremental updates](../../experiments/incremental/README.md) | `python experiments/incremental/submit.py <job> init\|apply\|gold ...` (see its README) |
+| Silver profile (EDA) | Run the queries in [`experiments/eda/queries.sql`](../../experiments/eda/queries.sql) in Trino against each `silver_<cohort>` schema |
 
-Every experiment's README lists its options and the evidence it records. Add `DRY_RUN=true`
-(or `--dry-run` for the GCP wrappers) to print the Jobs without submitting them.
+Each experiment's README lists every option and the evidence it records.
 
 ## Evidence
 

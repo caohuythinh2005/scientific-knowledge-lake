@@ -36,10 +36,16 @@ and ETag, stores the original gzip bytes with their SHA-256, and writes the comp
 last. Rerunning reuses objects already archived with the same identity.
 
 ```bash
+source output/images.env          # SKL_SPARK_IMAGE for the Job pod; written by make cloud-push
 python scripts/kubernetes/submit.py --locked-manifest configs/scale/39gb.lock.json \
   bronze-39gb ingest
 kubectl -n skl-platform logs -f job/bronze-39gb
 ```
+
+Ingest the smaller cohorts the same way with `05gb.lock.json` and `20gb.lock.json`. Each cohort
+is archived under its own `openalex-raw/<dataset-id>/` prefix, so the three cohorts need about
+63 GB of Bronze space in total; a rerun of the same cohort skips objects already archived. The
+Job runs in the current kubectl context (or `SKL_KUBECTL_CONTEXT`).
 
 ## 2. Publish Silver and Gold
 
