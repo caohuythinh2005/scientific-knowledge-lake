@@ -163,9 +163,9 @@ rows of one institution compress well, so the heavy partition did not look large
 \toprule
 Variant & Runtime & Longest task & Median task & Shuffle write & Note \\
 \midrule
-Sort-merge & 60.6 s & 20.2 s & 0.53 s & 1.20 GB & 32 tasks \\
-AQE, uncompressed shuffle & 51.4 s & 8.3 s & 0.55 s & 3.83 GB & split into 34 tasks \\
-Salted hot keys & 64.5 s & 5.0 s & 0.71 s & 1.57 GB & join stage 20.7 to 10.3 s \\
+Sort-merge & 60.6 s & 20.2 s & 0.53 s & 1.20 GB & 32 tasks \\\rowline
+AQE, uncompressed shuffle & 51.4 s & 8.3 s & 0.55 s & 3.83 GB & split into 34 tasks \\\rowline
+Salted hot keys & 64.5 s & 5.0 s & 0.71 s & 1.57 GB & join stage 20.7 to 10.3 s \\\rowline
 Broadcast hot keys & 79.2 s & 3.0 s & 2.03 s & 1.56 GB & CPU 264 s against 156 s \\
 \bottomrule
 \end{tabularx}
@@ -260,13 +260,13 @@ partitions, followed by a Trino aggregate on the same year.
 \toprule
 Metric & Year & Year + 32 buckets & Change \\
 \midrule
-Data files (all below 32 MB) & 346 & 6,603 & 19 times as many \\
-Table size & 135.8 MB & 177.3 MB & $+31\%$ \\
-Files read for 2023 & 1 & 32 & \\
-Bytes read for 2023 & 4.6 MB & 5.2 MB & \\
-Files pruned & 99.71\% & 99.52\% & \\
-Spark join on 2023 & 37.8 s & 37.6 s & no measurable change \\
-Shuffle write & 96.8 MB & 97.1 MB & \\
+Data files (all below 32 MB) & 346 & 6,603 & 19 times as many \\\rowline
+Table size & 135.8 MB & 177.3 MB & $+31\%$ \\\rowline
+Files read for 2023 & 1 & 32 & \\\rowline
+Bytes read for 2023 & 4.6 MB & 5.2 MB & \\\rowline
+Files pruned & 99.71\% & 99.52\% & \\\rowline
+Spark join on 2023 & 37.8 s & 37.6 s & no measurable change \\\rowline
+Shuffle write & 96.8 MB & 97.1 MB & \\\rowline
 Trino aggregate on 2023 & 0.19 s & 0.32 s & $+68\%$ \\
 \bottomrule
 \end{tabularx}
@@ -320,7 +320,7 @@ cohort with Iceberg \texttt{MERGE} instead of a full rebuild.
 \toprule
 Step & Delta input & Incremental & Full rebuild & Verification \\
 \midrule
-5 to 20 GB & 15.26 GB, 169 shards & 68.6 min & 75.2 min & 8 Silver and 10 Gold tables match \\
+5 to 20 GB & 15.26 GB, 169 shards & 68.6 min & 75.2 min & 8 Silver and 10 Gold tables match \\\rowline
 20 to 39 GB & 19.71 GB, 112 shards & 145.7 min & 143.9 min & 8 Silver and 10 Gold tables match \\
 \bottomrule
 \end{tabularx}
@@ -347,10 +347,10 @@ meets the criterion in full.
 Suite & Pass criterion & Result \\
 \midrule
 PageRank & All 10 iterations finish on the full graph, rank sum equals 1 within $10^{-9}$ in both
-implementations, final L1 change below $10^{-3}$ & Pass, 3 of 3 \\
+implementations, final L1 change below $10^{-3}$ & Pass, 3 of 3 \\\rowline
 HyperLogLog++ & Relative error within two standard deviations of the configured RSD 0.05,
-i.e.\ $|\text{error}| \le 10\%$ & Pass, 3 of 3 \\
-Bloom filter & Same answer with the reader on and off, and fewer bytes read with it on & Pass, 3 of 3 \\
+i.e.\ $|\text{error}| \le 10\%$ & Pass, 3 of 3 \\\rowline
+Bloom filter & Same answer with the reader on and off, and fewer bytes read with it on & Pass, 3 of 3 \\\rowline
 Partition evolution & Original files kept after the spec change, and the mixed-spec table equals
 the Silver works table row for row & Pass, 3 of 3 \\
 \bottomrule

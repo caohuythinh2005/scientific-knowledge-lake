@@ -14,8 +14,8 @@ ranking permit nested smaller cohorts for scale experiments \cite{openalex}.
 \toprule
 Cohort & Compressed size & Confirmed state \\
 \midrule
-Nominal 5 GB & 4.21 GB, 74 shards & Bronze, Silver and Gold complete. Cloud dashboard query checked. \\
-Nominal 20 GB & 19.47 GB, 243 shards & Bronze, Silver and Gold (\Path{gold_20gb}, run \Path{gold-20gb-f52ca8fa-1}, 456 s) complete. \\
+Nominal 5 GB & 4.21 GB, 74 shards & Bronze, Silver and Gold complete. Cloud dashboard query checked. \\\rowline
+Nominal 20 GB & 19.47 GB, 243 shards & Bronze, Silver and Gold (\Path{gold_20gb}, run \Path{gold-20gb-f52ca8fa-1}, 456 s) complete. \\\rowline
 Main release cohort & 39.18 GB, 355 shards & Bronze, Silver and Gold (\Path{gold_39gb}, run \Path{gold-39gb-fc027033-1}, 728 s) complete. \\
 \bottomrule
 \end{tabularx}
@@ -74,24 +74,24 @@ Table & 5 GB & 20 GB & 39 GB \\
 from a 1/16 hash sample of works or authors, because the exact grouping exceeded Trino's 1 GB
 per-node memory limit.}
 \label{tab:eda-profile}
-\begin{tabularx}{\linewidth}{@{}L{1.6}N{.8}N{.8}N{.8}@{}}
+\begin{tabularx}{\linewidth}{@{}L{2.05}N{.62}N{.62}N{.71}@{}}
 \toprule
 Measure & 5 GB & 20 GB & 39 GB \\
 \midrule
-Works published 2000--2025 & 69.5\% & 71.4\% & 71.5\% \\
-Works without publication year & 2.7\% & 2.8\% & 2.2\% \\
-Works without DOI & 29.8\% & 33.5\% & 33.6\% \\
-Open-access works & 51.2\% & 51.3\% & 49.9\% \\
-Journal articles among works & 56.3\% & 51.8\% & 55.2\% \\
-Works never cited & 70.8\% & 75.4\% & 73.7\% \\
-Citations per work: mean / 90th / 99th percentile & 11.0 / 19 / 198 & 7.7 / 12 / 141 & 7.4 / 12 / 132 \\
-Works with at least one authorship & 94.9\% & 74.9\% & 77.0\%* \\
-Distinct authors in authorships & 3.74 M & 10.99 M & 17.9 M \\
-Authors per work, mean (single-author works) & 2.57 (52.5\%) & 2.73 (50.0\%) & 2.78 (48.7\%)* \\
-Works per author, mean (authors with one work) & 1.58 (81.3\%) & 2.17 (69.6\%) & 2.75 (64.7\%)* \\
-Authorships without institution & 45.5\% & 41.5\% & 39.1\% \\
-Countries of institutions & 222 & 231 & 231 \\
-Citation edges inside the cohort per work & 0.07 & 0.21 & 0.41 \\
+Works published 2000--2025 & 69.5\% & 71.4\% & 71.5\% \\\rowline
+Works without publication year & 2.7\% & 2.8\% & 2.2\% \\\rowline
+Works without DOI & 29.8\% & 33.5\% & 33.6\% \\\rowline
+Open-access works & 51.2\% & 51.3\% & 49.9\% \\\rowline
+Journal articles among works & 56.3\% & 51.8\% & 55.2\% \\\rowline
+Works never cited & 70.8\% & 75.4\% & 73.7\% \\\rowline
+Citations per work: mean / 90th / 99th percentile & 11.0 / 19 / 198 & 7.7 / 12 / 141 & 7.4 / 12 / 132 \\\rowline
+Works with at least one authorship & 94.9\% & 74.9\% & 77.0\%* \\\rowline
+Distinct authors in authorships & 3.74 M & 10.99 M & 17.9 M \\\rowline
+Authors per work, mean (single-author works) & 2.57 (52.5\%) & 2.73 (50.0\%) & 2.78 (48.7\%)* \\\rowline
+Works per author, mean (authors with one work) & 1.58 (81.3\%) & 2.17 (69.6\%) & 2.75 (64.7\%)* \\\rowline
+Authorships without institution & 45.5\% & 41.5\% & 39.1\% \\\rowline
+Countries of institutions & 222 & 231 & 231 \\\rowline
+Citation edges inside the cohort per work & 0.07 & 0.21 & 0.41 \\\rowline
 Authorships with unknown author, institution or work & 0 & 0 & 0 \\
 \bottomrule
 \end{tabularx}

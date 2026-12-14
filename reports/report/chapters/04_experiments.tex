@@ -16,17 +16,17 @@ trial order between rounds and report the median of three rounds unless stated o
 \begin{table}[H]
 \centering
 \caption{Spark settings shared by every benchmark run}
-\begin{tabularx}{\linewidth}{@{}p{.40\linewidth}p{.10\linewidth}Y@{}}
+\begin{tabularx}{\linewidth}{@{}p{.53\linewidth}p{.07\linewidth}Y@{}}
 \toprule
 Setting & Value & Purpose \\
 \midrule
-\Path{spark.sql.autoBroadcastJoinThreshold} & $-1$ & Join strategy is chosen only by explicit hints \\
-\Path{spark.sql.join.preferSortMergeJoin} & true & Sort-merge is the unhinted baseline \\
-\Path{spark.sql.adaptive.enabled} & false & Enabled only in the AQE variants \\
-\Path{spark.sql.adaptive.coalescePartitions.enabled} & false & Keeps the task count fixed \\
-\Path{spark.sql.shuffle.partitions} & 32 & About eight tasks per core at four executors \\
-\Path{spark.dynamicAllocation.enabled} & false & Fixed executor count \\
-\Path{spark.scheduler.minRegisteredResourcesRatio} & 1.0 & Waits for every executor before running \\
+\Path{spark.sql.autoBroadcastJoinThreshold} & $-1$ & Join strategy is chosen only by explicit hints \\\rowline
+\Path{spark.sql.join.preferSortMergeJoin} & true & Sort-merge is the unhinted baseline \\\rowline
+\Path{spark.sql.adaptive.enabled} & false & Enabled only in the AQE variants \\\rowline
+\Path{spark.sql.adaptive.coalescePartitions.enabled} & false & Keeps the task count fixed \\\rowline
+\Path{spark.sql.shuffle.partitions} & 32 & About eight tasks per core at four executors \\\rowline
+\Path{spark.dynamicAllocation.enabled} & false & Fixed executor count \\\rowline
+\Path{spark.scheduler.minRegisteredResourcesRatio} & 1.0 & Waits for every executor before running \\\rowline
 \Path{spark.speculation} & false & No duplicate attempts that would hide stragglers \\
 \bottomrule
 \end{tabularx}
@@ -40,18 +40,18 @@ Setting & Value & Purpose \\
 Experiment & Comparison & Evidence reported \\
 \midrule
 Join strategy & Sort-merge, broadcast of the institution projection, explicit repartition &
-Physical operators, elapsed time, shuffle bytes, spill and peak task memory \\
+Physical operators, elapsed time, shuffle bytes, spill and peak task memory \\\rowline
 Big-table join & Citation edges joined twice to Works: sort-merge, shuffled hash, broadcast &
-Elapsed time, CPU time, executor heap, broadcast failure \\
-Skew profile & Rows per key for six keys & Distinct keys, median, maximum and top keys \\
+Elapsed time, CPU time, executor heap, broadcast failure \\\rowline
+Skew profile & Rows per key for six keys & Distinct keys, median, maximum and top keys \\\rowline
 Skew mitigation & Sort-merge, AQE skew split with and without shuffle compression, salting of all or only hot keys, broadcast of hot keys &
-Final AQE plan, task median and maximum, shuffle write, CPU time \\
-Salting sensitivity & 4, 8, 16 and 32 salt buckets & Elapsed time and longest task \\
+Final AQE plan, task median and maximum, shuffle write, CPU time \\\rowline
+Salting sensitivity & 4, 8, 16 and 32 salt buckets & Elapsed time and longest task \\\rowline
 Scale-out & Nested cohorts at 1, 2 and 4 executors &
-Median time, strong speed-up, efficiency and weak scaling \\
-Shuffle partitions & 8, 16, 32, 64 and 128 partitions at 39 GB & Elapsed time, task count, peak task memory \\
+Median time, strong speed-up, efficiency and weak scaling \\\rowline
+Shuffle partitions & 8, 16, 32, 64 and 128 partitions at 39 GB & Elapsed time, task count, peak task memory \\\rowline
 Partitioning & Year versus year plus 32 work-ID buckets &
-Files and bytes pruned, small-file counts, shuffle and Trino latency \\
+Files and bytes pruned, small-file counts, shuffle and Trino latency \\\rowline
 Fault recovery & Paired baseline and deletion of one executor pod during a shuffle &
 Loss detection, failed tasks, stage retries, runtime overhead and matching output \\
 \bottomrule
