@@ -266,38 +266,49 @@ phẳng: khoảng tám task mỗi core, còn dư bộ nhớ cho cohort lớn hơ
 skew thấy được straggler. Cả năm cấu hình trả về cùng checksum.
 
 \section{Partitioning}
-Chuỗi partitioning ghi lại bảng works của cohort 5 GB theo từng layout, rồi chạy institution
-join giới hạn ở năm xuất bản 2023 với hai executor và 200 shuffle partition, sau đó chạy một
-truy vấn aggregate Trino trên cùng năm. Thí nghiệm này được chạy ngày 09/12/2026, trước khi
-cohort 20 GB và 39 GB được dựng; thí nghiệm partition evolution ở Mục~\ref{sec:stretch} bổ sung
-số liệu file cho cùng hai layout trên cả ba cohort.
+Chuỗi partitioning ghi lại bảng works của một cohort theo từng layout, rồi chạy institution join
+giới hạn ở năm xuất bản 2023 với hai executor và 200 shuffle partition, sau đó chạy một truy vấn
+aggregate Trino trên cùng năm. Chuỗi này chạy trên cohort 5 GB ngày 09/12/2026
+(\Path{part-12091958}) và được chạy lại trên cohort 39 GB ngày 14/12/2026 (\Path{part39-12140507}),
+với cùng image, cùng cấu hình và cùng quy trình: một lượt warm-up rồi ba vòng đo, xen kẽ hai layout.
+Các bảng thử nghiệm được ghi vào namespace riêng \Path{bench}, nên bảng Silver không thay đổi. Thí
+nghiệm partition evolution ở Mục~\ref{sec:stretch} bổ sung số liệu file cho cùng hai layout trên cả
+ba cohort.
 
 \begin{table}[H]
 \centering
-\caption{Các layout của bảng works trên cohort 5 GB, trung vị của ba vòng}
-\begin{tabularx}{\linewidth}{@{}L{1.6}N{.8}N{.8}N{.8}@{}}
+\caption{Các layout của bảng works trên cohort 5 GB và 39 GB, trung vị của ba vòng}
+\label{tab:partitioning}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{1.55}N{.6}N{.62}N{.6}N{.63}@{}}
 \toprule
-Chỉ số & Theo năm & Năm + 32 bucket & Thay đổi \\
+& \multicolumn{2}{c}{5 GB} & \multicolumn{2}{c}{39 GB} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Chỉ số & Theo năm & Năm + 32 bucket & Theo năm & Năm + 32 bucket \\
 \midrule
-Data file (đều dưới 32 MB) & 346 & 6,603 & gấp 19 lần \\\rowline
-Kích thước bảng & 135.8 MB & 177.3 MB & $+31\%$ \\\rowline
-File đọc cho năm 2023 & 1 & 32 & \\\rowline
-Byte đọc cho năm 2023 & 4.6 MB & 5.2 MB & \\\rowline
-Tỉ lệ file được prune & 99.71\% & 99.52\% & \\\rowline
-Spark join năm 2023 & 37.8 s & 37.6 s & không khác biệt đo được \\\rowline
-Shuffle write & 96.8 MB & 97.1 MB & \\\rowline
-Trino aggregate năm 2023 & 0.19 s & 0.32 s & $+68\%$ \\
+Data file & 346 & 6,603 & 458 & 8,809 \\\rowline
+Data file dưới 32 MB & 346 & 6,603 & 444 & 8,809 \\\rowline
+Kích thước bảng & 135.8 MB & 177.3 MB & 1,205.8 MB & 1,322.1 MB \\\rowline
+File đọc cho năm 2023 & 1 & 32 & 1 & 32 \\\rowline
+Byte đọc cho năm 2023 & 4.6 MB & 5.2 MB & 45.5 MB & 48.5 MB \\\rowline
+Tỉ lệ file được prune & 99.71\% & 99.52\% & 99.78\% & 99.64\% \\\rowline
+Spark join năm 2023 & 37.8 s & 37.6 s & 63.6 s & 63.2 s \\\rowline
+Shuffle write & 96.8 MB & 97.1 MB & 739.5 MB & 741.2 MB \\\rowline
+Exchange trong plan cuối & 7 & 7 & 7 & 7 \\\rowline
+Trino aggregate năm 2023 & 0.19 s & 0.32 s & 0.25 s & 0.52 s \\
 \bottomrule
-\end{tabularx}
+\end{tabularx}}
 \end{table}
 
-Partition theo năm đã prune tất cả trừ một file cho truy vấn một năm, nên bucket theo work ID
-không prune thêm được gì. Bucket chia mỗi năm thành 32 file, làm số file tăng 19 lần và kích
-thước bảng tăng 31\% do chi phí riêng của mỗi file. Spark join đọc cùng số dòng, shuffle cùng
-lượng dữ liệu và trả về cùng checksum ở cả hai layout, và cả hai plan cuối có đúng bảy exchange
-như nhau: bucket không biến join thành storage-partitioned join. Trino phải mở 32 file nhỏ thay vì
-một, nên truy vấn aggregate chậm hơn. Ở quy mô này, chỉ partition theo năm là layout tốt hơn;
-bucket chỉ có lợi cho truy vấn lọc hoặc join theo chính work ID đã bucket.
+Ở cả hai quy mô, partition theo năm đã prune tất cả trừ một file cho truy vấn một năm, nên bucket
+theo work ID không prune thêm được gì. Bucket chia mỗi năm thành 32 file, làm số file tăng khoảng
+19 lần ở cả hai cohort, còn kích thước bảng tăng 31\% ở 5 GB và 10\% ở 39 GB, vì chi phí riêng của
+mỗi file chiếm tỉ lệ nhỏ hơn khi file lớn hơn. Spark join đọc cùng số dòng, shuffle gần như cùng
+lượng dữ liệu và trả về cùng checksum ở cả hai layout, thời gian chênh dưới 1\%, và cả bốn plan cuối
+có đúng bảy exchange: bucket không biến join thành storage-partitioned join. Trino phải mở 32 file
+nhỏ thay vì một, nên truy vấn aggregate chậm hơn 68\% ở 5 GB và gấp đôi ở 39 GB. Kết quả 39 GB vì
+vậy khẳng định kết luận ở 5 GB: chỉ partition theo năm là layout tốt hơn; bucket chỉ có lợi cho truy
+vấn lọc hoặc join theo chính work ID đã bucket, và chỉ khi Spark được cấu hình để tận dụng nó.
 
 \section{Khôi phục khi mất executor}
 \begin{table}[H]

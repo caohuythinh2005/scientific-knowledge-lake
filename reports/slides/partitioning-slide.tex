@@ -1,29 +1,32 @@
 \begin{frame}{Partitioning bảng works (truy vấn năm 2023)}
 \begin{columns}[T,onlytextwidth]
-\column{.52\textwidth}
+\column{.56\textwidth}
 \footnotesize
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-5 GB & Theo năm & Năm + 32 bucket \\
+& \multicolumn{2}{c}{5 GB} & \multicolumn{2}{c}{39 GB} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Chỉ số & Năm & Năm + bucket & Năm & Năm + bucket \\
 \midrule
-Số file dữ liệu & 346 & 6,603 \\
-Kích thước bảng & 135.8 MB & 177.3 MB \\
-File đọc cho năm 2023 & 1 & 32 \\
-Tỉ lệ file được bỏ qua & 99.71\% & 99.52\% \\
-Spark join năm 2023 & 37.8 s & 37.6 s \\
-Trino aggregate năm 2023 & 0.19 s & 0.32 s \\
+Số file dữ liệu & 346 & 6,603 & 458 & 8,809 \\
+Kích thước bảng & 135.8 MB & 177.3 MB & 1,206 MB & 1,322 MB \\
+File đọc cho 2023 & 1 & 32 & 1 & 32 \\
+Tỉ lệ file bỏ qua & 99.71\% & 99.52\% & 99.78\% & 99.64\% \\
+Spark join 2023 & 37.8 s & 37.6 s & 63.6 s & 63.2 s \\
+Exchange trong plan & 7 & 7 & 7 & 7 \\
+Trino tổng hợp 2023 & 0.19 s & 0.32 s & 0.25 s & 0.52 s \\
 \bottomrule
 \end{tabular}}
-\par\smallskip{\scriptsize\color{lakegray}2 executor, 200 partition, trung vị 3 vòng; cùng checksum.}
-\column{.44\textwidth}
+\par\smallskip{\scriptsize\color{lakegray}2 executor, 200 partition, trung vị 3 vòng; cùng checksum ở mỗi cohort.}
+\column{.40\textwidth}
 \small
 \begin{itemize}
   \item Chia theo năm đã bỏ qua gần hết file khi lọc một năm
-  \item Bucket theo \code{work\_id} không bỏ thêm được gì, lại tạo nhiều file nhỏ
-  \item Cả hai plan có đúng 7 Exchange: Spark không dùng bucket để bỏ shuffle
-  \item Trino phải mở 32 file thay vì 1
+  \item Bucket không bỏ thêm được gì, lại tạo gấp 19 lần số file
+  \item Spark join như nhau: plan vẫn 7 Exchange, bucket không giúp bỏ shuffle
+  \item Trino chậm hơn 68\% (5 GB) và gấp đôi (39 GB)
 \end{itemize}
-\KeyBox{lakegreen}{Ở quy mô này, chỉ chia theo năm là tốt hơn.}
+\KeyBox{lakegreen}{Kết quả 39 GB khẳng định 5 GB: chỉ chia theo năm là tốt hơn.}
 \end{columns}
 \end{frame}

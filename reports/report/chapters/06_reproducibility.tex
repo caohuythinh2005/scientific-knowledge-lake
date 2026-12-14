@@ -35,6 +35,7 @@ Số salt bucket & --- & \Path{sens20b4-12130750} tới \Path{sens20b32-12130750
 Scale-out & \Path{scale5-12111845} & \Path{scale20-12120442} & \Path{scale39-12120442} \\\rowline
 Khôi phục lỗi & \Path{ft5-12130959} & --- & \Path{ft39-12130959} \\\rowline
 Shuffle partition & --- & --- & \Path{psw39p8-12131836} tới \Path{psw39p128-12131836} \\\rowline
+Partitioning & \Path{part-12091958} & --- & \Path{part39-12140507} \\\rowline
 Gold & \Path{gold-05gb-71c5d717-1} & \Path{gold-20gb-f52ca8fa-1} & \Path{gold-39gb-fc027033-1} \\\rowline
 Bộ stretch & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-1213*} \\
 \bottomrule
@@ -44,7 +45,7 @@ Bộ stretch & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-1213*
 Các chuỗi thử nghiệm ban đầu \Path{join-12110650}, \Path{join-12110720}, \Path{scale-12110900} và
 \Path{skew-12110900} chạy trên cohort 5 GB trước khi cấu hình runner được cố định (200 shuffle
 partition, image cũ hơn và, với join, hai executor); chúng cho cùng checksum với các lần chạy cuối
-nhưng không được đem ra so sánh. Các vòng đo của partitioning dùng tiền tố \Path{part-12091958-r}.
+nhưng không được đem ra so sánh. Các vòng đo của partitioning dùng tiền tố \Path{part-12091958-r} (5 GB) và \Path{part39-12140507-r} (39 GB).
 Các lần cập nhật tăng dần dùng \Path{incr-20gb-merge}, \Path{incr-39gb-merge} và các run
 \Path{-gold} tương ứng. Mỗi lần chạy tự ghi snapshot dữ liệu và cấu hình phần cứng trong bằng
 chứng của nó. Mã nguồn, script thí nghiệm và báo cáo này có tại
