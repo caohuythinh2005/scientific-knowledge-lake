@@ -1,29 +1,28 @@
-\chapter*{Preface and Abstract}
-\addcontentsline{toc}{chapter}{Preface and Abstract}
-This report presents Project 4 of the Big Data Storage and Processing capstone. Scientific
-Knowledge Lake processes OpenAlex scholarly metadata to study publication trends,
-institutional collaboration and citations. It also provides repeatable workloads for measuring
-how join strategy, data skew, partition layout, executor count and executor loss affect a
-distributed join.
+\chapter*{Lời nói đầu và tóm tắt}
+\addcontentsline{toc}{chapter}{Lời nói đầu và tóm tắt}
+Báo cáo này trình bày Project 4 của bài tập lớn học phần Lưu trữ và xử lý dữ liệu lớn.
+Scientific Knowledge Lake xử lý metadata khoa học của OpenAlex để nghiên cứu xu hướng công bố,
+hợp tác giữa các institution và cấu trúc trích dẫn. Hệ thống cũng cung cấp các workload lặp lại
+được để đo ảnh hưởng của chiến lược join, data skew, layout partition, số executor và việc mất
+executor lên một join phân tán.
 
-The platform runs Spark on Google Kubernetes Engine. It archives raw shards in MinIO, normalizes
-five OpenAlex entity types and three relationship tables in Iceberg, and exposes ten Gold tables
-through Trino. The locked release-scale cohort contains 355 shards totaling 39.18 GB of compressed
-input, with nested 4.21 GB and 19.47 GB cohorts for scale comparisons. The deployed 5 GB OpenAlex
-dashboard has ten charts. A Trino check returned 2,361,088 works with known publication year in
-that cohort.
+Nền tảng chạy Spark trên Google Kubernetes Engine (GKE). Các shard thô được lưu trong MinIO, năm
+loại thực thể OpenAlex và ba bảng quan hệ được chuẩn hoá thành bảng Iceberg, và mười bảng Gold
+được phục vụ qua Trino. Cohort chính được khoá (lock) gồm 355 shard, tổng cộng 39.18 GB dữ liệu
+nén; hai cohort 4.21 GB và 19.47 GB nằm lồng trong nó để so sánh theo quy mô. Dashboard Superset
+trên cloud có mười biểu đồ và chuyển được giữa các cohort.
 
-All systems comparisons pin Iceberg snapshot IDs, repeat each variant in rotated order and
-check that every variant returns the same aggregate checksum. On the 39 GB cohort with four
-executors, broadcasting the institution table shortens the representative join by 12\%, whereas
-broadcasting either side of a citation join between two multi-million-row relations exceeds the
-300 s broadcast limit; a shuffled hash join is 8\% faster than sort-merge there. Four executors
-run the 39 GB join 3.44 times faster than one (86\% efficiency), and doubling data and executors
-together leaves the runtime unchanged (35.4 s and 35.8 s). On a join dominated by one
-institution with 924,560 links, adaptive skew splitting had no effect until shuffle compression
-was disabled, after which it cut the runtime by 15\%; key salting saved 11--29\% across cohorts
-with four to eight buckets sufficing. Deleting an executor pod during the shuffle added 100--119 s
-to a 66 s query in three paired trials, and every recovered result matched its baseline checksum.
+Mọi so sánh hệ thống đều ghim (pin) snapshot ID của Iceberg, lặp mỗi biến thể theo thứ tự xoay
+vòng và kiểm tra mọi biến thể trả về cùng một checksum. Trên cohort 39 GB với bốn executor,
+broadcast bảng institution rút ngắn join đại diện 12\%, trong khi broadcast một trong hai phía
+của citation join, nơi cả hai quan hệ đều có hàng triệu dòng, vượt giới hạn broadcast 300 s;
+ở đó shuffled hash join nhanh hơn sort-merge 8\%. Bốn executor chạy join 39 GB nhanh gấp 3.44 lần
+một executor (hiệu suất 86\%), và tăng gấp đôi cả dữ liệu lẫn số executor thì thời gian gần như
+không đổi (35.4 s và 35.8 s). Với một join bị chi phối bởi một institution có 924,560 liên kết,
+AQE skew join không có tác dụng cho tới khi tắt nén shuffle, sau đó rút ngắn thời gian 15\%;
+salting tiết kiệm 11--29\% trên các cohort, và bốn đến tám bucket là đủ. Xoá một executor pod
+trong lúc shuffle làm truy vấn 66 s chậm thêm 100--119 s trong ba cặp chạy, và mọi kết quả sau
+khôi phục đều khớp checksum của baseline.
 
-\textbf{Keywords}\enspace OpenAlex, Kubernetes, Spark, Iceberg, distributed joins, data skew,
-query plans, fault tolerance.
+\textbf{Từ khoá}\enspace OpenAlex, Kubernetes, Spark, Iceberg, distributed join, data skew,
+query plan, fault tolerance.

@@ -1,27 +1,25 @@
-\chapter{Use of AI tools}
-The team used AI assistants for parts of the code, the experiment runs and the report.
-Table~\ref{tab:ai} lists each tool, where it was used, its purpose and how the team checked its
-output. All reported numbers come from the run evidence, and the team remains responsible for
-the content.
+\chapter{Sử dụng công cụ AI}
+Nhóm đã dùng trợ lý AI cho một phần code, việc chạy thí nghiệm và báo cáo. Bảng~\ref{tab:ai} liệt
+kê từng công cụ, vị trí sử dụng, mục đích và cách nhóm kiểm tra lại đầu ra. Mọi số liệu trong báo
+cáo lấy từ bằng chứng của các lần chạy, và nhóm chịu trách nhiệm về toàn bộ nội dung.
 
 \begin{table}[H]
 \centering
-\caption{AI tools used in the project}
+\caption{Các công cụ AI được sử dụng trong dự án}
 \label{tab:ai}
 \begin{tabularx}{\linewidth}{@{}L{.7}L{.9}L{1.2}L{1.2}@{}}
 \toprule
-Tool & Where it was used & Purpose & Human check \\
+Công cụ & Vị trí sử dụng & Mục đích & Kiểm tra của nhóm \\
 \midrule
-Gemini 4 Neon, OpenAI Codex & Initial project codebase & Helped draft the baseline code that
-the team used as its starting point. & The team reviewed the baseline code before building on
-it. \\\rowline
-Claude Code & Cohort preparation, data validation and Iceberg experiments & Helped script the
-5 GB pipeline, write Trino integrity checks, compare partition layouts and implement incremental
-Silver updates with Iceberg \texttt{MERGE}. & All six partitioning runs produced the same row
-count and checksum; all eight Silver tables matched full rebuilds at 20 GB and 39 GB. \\\rowline
-Claude Code & Experiment execution and this report & Helped run experiment scripts and draft
-and format parts of the report. & The team used recorded measurements for the results and
-checked the generated text against its sources. \\
+Gemini 4 Neon, OpenAI Codex & Bộ code nền ban đầu & Hỗ trợ soạn bộ code nền mà nhóm dùng làm
+điểm xuất phát. & Nhóm đã review bộ code nền trước khi phát triển tiếp. \\\rowline
+Claude Code & Chuẩn bị cohort, kiểm tra dữ liệu và thí nghiệm Iceberg & Hỗ trợ viết script cho
+pipeline 5 GB, viết kiểm tra toàn vẹn bằng Trino, so sánh layout partition và cài đặt cập nhật
+Silver tăng dần bằng Iceberg \texttt{MERGE}. & Cả sáu lần chạy partitioning cho cùng số dòng và
+checksum; cả tám bảng Silver khớp với bản dựng lại toàn bộ ở 20 GB và 39 GB. \\\rowline
+Claude Code & Chạy thí nghiệm và báo cáo này & Hỗ trợ chạy script thí nghiệm, soạn thảo, định
+dạng và dịch một phần báo cáo. & Nhóm dùng số liệu đã ghi nhận cho phần kết quả và đối chiếu văn
+bản với nguồn. \\
 \bottomrule
 \end{tabularx}
 \end{table}

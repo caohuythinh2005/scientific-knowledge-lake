@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-14 — Report translated to Vietnamese
+- `reports/report/` is now written in Vietnamese (`babel` with the `vietnamese` locale); technical terms stay in English and numbers keep the English format, as in the slides. Cover page, preface, chapters 1–8 and the reference notes were translated; the slides were already in Vietnamese and were rebuilt.
+- Removed the leftover local synthetic stretch paragraph and the `reports/figures/bloom_scan.tex` chart (local Trino Bloom scan); the GKE stretch tables remain. The stretch reference now points at `experiments/stretch/results/openalex-summary.md`.
+- Chapter 5 states that the partitioning experiment ran only on the 5 GB cohort, before the larger cohorts existed; chapter 6 lists it as a limit and links `docs/guides/run-experiments.md` for the exact commands.
+- `reports/README.md` describes the Vietnamese deliverables and drops the obsolete placeholder checklist.
+
 ## 2026-12-14 — Documentation published and reorganized
 - `docs/` is now tracked; only the course specification PDF stays local (`.gitignore`: `/docs/*.pdf`). The README links that pointed at untracked files now resolve on GitHub.
 - New layout: `docs/README.md` (index), `architecture/` (overview, execution flow, data model, infrastructure), `guides/` (local lab, Kubernetes deployment, OpenAlex pipeline, experiments, plans and DAG), `results/`, `team/`, `reference/` (this changelog, maintainer index with the sync matrix, codebase map, data and experiments contract, cloud cost). `docs/system/` and `docs/operations/` were folded into these folders.

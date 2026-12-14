@@ -4,7 +4,8 @@
 \setmainfont{TeX Gyre Termes}
 \setsansfont{TeX Gyre Heros}
 \usepackage[margin=2.5cm,headheight=18pt]{geometry}
-\usepackage[english]{babel}
+\usepackage{babel}
+\babelprovide[import,main]{vietnamese}
 \usepackage{microtype,xurl}
 \usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,longtable}
 \usepackage{unicode-math}
@@ -14,7 +15,7 @@
 \usepackage{hyperref}
 \input{../shared/figures}
 \input{../shared/course_info}
-\hypersetup{hidelinks,bookmarksnumbered=true,pdftitle={Scientific Knowledge Lake - Course Project Report},pdfauthor={\StudentAuthors}}
+\hypersetup{hidelinks,bookmarksnumbered=true,pdftitle={Scientific Knowledge Lake - Báo cáo bài tập lớn},pdfauthor={\StudentAuthors}}
 \graphicspath{{../figures/}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
@@ -25,7 +26,7 @@
 \setcounter{tocdepth}{2}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\textbf{\CourseName\ -- Class \CourseClass}}
+\fancyhead[L]{\small\textbf{\CourseName\ -- Lớp \CourseClass}}
 \fancyhead[R]{\small \ProjectTitle}
 \fancyfoot[C]{\thepage}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}

@@ -1,46 +1,45 @@
-\chapter{Research question and scope}
+\chapter{Câu hỏi nghiên cứu và phạm vi}
 
-\section{Problem statement}
-How can a distributed analytical platform efficiently process large-scale scholarly metadata to
-reveal research trends, collaboration patterns and citation structure? An OpenAlex work embeds
-multiple authorships and references. A single work can be associated with several institutions
-and countries. Flattening those lists into relationships supports multi-table queries, while
-frequent affiliations can concentrate work on a few Spark tasks.
+\section{Phát biểu bài toán}
+Làm thế nào để một nền tảng phân tích phân tán xử lý hiệu quả metadata khoa học quy mô lớn, nhằm
+làm rõ xu hướng nghiên cứu, mô hình hợp tác và cấu trúc trích dẫn? Mỗi work của OpenAlex chứa
+nhiều authorship và danh sách tài liệu tham khảo. Một work có thể gắn với nhiều institution và
+quốc gia. Làm phẳng các danh sách này thành quan hệ cho phép truy vấn nhiều bảng, nhưng các
+affiliation phổ biến có thể dồn khối lượng công việc vào một vài task của Spark.
 
-The course brief requires a reproducible OpenAlex subset of approximately 20--60 GB, curated
-tables for at least three entity types, substantial Spark joins, interactive queries and a
-research dashboard. It also requires physical-plan inspection and experiments on join strategy,
-skew, partitioning, scale-out and executor recovery \cite{course}. The full-scale workload in
-this report uses the locked 39.18 GB cohort. The smaller cohorts support controlled scale
-comparisons and the dashboard demonstration.
+Đề bài yêu cầu một tập con OpenAlex tái lập được, khoảng 20--60 GB, các bảng đã làm sạch cho ít
+nhất ba loại thực thể, các join Spark đáng kể, truy vấn tương tác và một dashboard nghiên cứu.
+Đề bài cũng yêu cầu phân tích physical plan và các thí nghiệm về chiến lược join, skew,
+partitioning, scale-out và khôi phục khi mất executor \cite{course}. Workload đầy đủ trong báo
+cáo dùng cohort 39.18 GB đã khoá. Các cohort nhỏ hơn phục vụ so sánh theo quy mô có kiểm soát
+và việc trình diễn dashboard.
 
-\section{Analytics and primary artifacts}
+\section{Phân tích và các sản phẩm chính}
 \begin{table}[H]
 \centering
-\caption{Analytical questions and corresponding Gold outputs}
+\caption{Các câu hỏi phân tích và bảng Gold tương ứng}
 \begin{tabularx}{\linewidth}{@{}p{.38\linewidth}Y@{}}
 \toprule
-Question & Gold output \\
+Câu hỏi & Bảng Gold \\
 \midrule
-How does publication activity change over time? & \Path{publications_by_topic}, \Path{topic_growth} \\\rowline
-How are citations distributed? & \Path{citation_distribution} \\\rowline
-Which institutions or countries publish and collaborate? &
+Số công bố thay đổi theo thời gian ra sao? & \Path{publications_by_topic}, \Path{topic_growth} \\\rowline
+Trích dẫn phân bố thế nào? & \Path{citation_distribution} \\\rowline
+Institution hoặc quốc gia nào công bố và hợp tác nhiều? &
 \Path{institution_output}, \Path{country_output}, \Path{institution_collaboration},
 \Path{country_collaboration} \\\rowline
-How does open-access coverage vary? & \Path{source_oa_trends} \\\rowline
-How do topics cite each other? & \Path{topic_citation_edges}, \Path{citation_network} \\
+Tỉ lệ open access thay đổi ra sao? & \Path{source_oa_trends} \\\rowline
+Các topic trích dẫn lẫn nhau thế nào? & \Path{topic_citation_edges}, \Path{citation_network} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-For the systems experiments, the representative workload derives distinct work--institution
-links, joins them with works and institutions, then aggregates by publication year and country.
-A citation edge provides a second analytical view of the same scholarly corpus. The full
-engineering assessment uses experiment measurements in addition to the functionality of these
-queries.
+Với các thí nghiệm hệ thống, workload đại diện tạo các liên kết work--institution phân biệt,
+join chúng với works và institutions, rồi gom nhóm theo năm xuất bản và quốc gia. Citation
+edge cung cấp góc nhìn phân tích thứ hai trên cùng kho dữ liệu khoa học. Đánh giá kỹ thuật đầy
+đủ dựa trên số liệu thí nghiệm, bên cạnh tính đúng đắn chức năng của các truy vấn này.
 
-\section{Counting rules in Gold}
-Country and institution outputs count each distinct work--group pair once. Collaboration counts
-an unordered pair once per shared work. Citation-topic edges are directed. Emerging-topic growth
-requires adjacent publication years, at least 20 works in the prior year and growth of 25\% or
-more. The open-access ratio divides the open work count by the count with known access status.
+\section{Quy tắc đếm trong Gold}
+Đầu ra theo quốc gia và institution đếm mỗi cặp work--nhóm phân biệt một lần. Hợp tác đếm mỗi
+cặp không thứ tự một lần cho mỗi work chung. Cạnh trích dẫn giữa các topic có hướng. Tăng trưởng
+topic mới nổi yêu cầu hai năm xuất bản liền kề, ít nhất 20 work ở năm trước và mức tăng từ 25\%
+trở lên. Tỉ lệ open access lấy số work open access chia cho số work đã biết trạng thái truy cập.

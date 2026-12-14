@@ -1,171 +1,166 @@
-\chapter{Experimental method}
+\chapter{Phương pháp thí nghiệm}
 
-\section{Workload and controls}
-The baseline constructs work--institution relationships from Silver authorships, joins them
-to Works and Institutions, and aggregates by publication year and country. Every run resolves
-the current Iceberg snapshot of each input, checks that the snapshot carries the expected
-dataset ID and reads the tables at those snapshot IDs, so variants compared days apart read
-identical data. The query returns a single row: the number of output groups, the number of
-joined rows and a checksum, the sum of \texttt{xxhash64} over every output row cast to
-\texttt{decimal(38,0)}. The sum does not depend on row order, so two variants with the same
-checksum produced the same result. The timing window covers only the action that runs the
-query; two untimed warm-up queries run first in the same Spark session, each on a new
-DataFrame so that Spark cannot reuse earlier shuffle output. The repeated runners rotate the
-trial order between rounds and report the median of three rounds unless stated otherwise.
+\section{Workload và kiểm soát}
+Baseline dựng quan hệ work--institution từ authorship trong Silver, join với Works và
+Institutions, rồi gom nhóm theo năm xuất bản và quốc gia. Mỗi lần chạy xác định snapshot Iceberg
+hiện tại của từng đầu vào, kiểm tra snapshot đó mang đúng dataset ID mong đợi và đọc bảng tại
+đúng các snapshot ID này, nên các biến thể được so sánh cách nhau nhiều ngày vẫn đọc dữ liệu
+giống hệt nhau. Truy vấn trả về một dòng duy nhất: số nhóm đầu ra, số dòng sau join và một
+checksum, là tổng \texttt{xxhash64} của mọi dòng kết quả ép sang \texttt{decimal(38,0)}. Tổng này
+không phụ thuộc thứ tự dòng, nên hai biến thể có cùng checksum đã cho cùng một kết quả. Cửa sổ
+đo thời gian chỉ bao gồm action chạy truy vấn; trước đó có hai truy vấn warm-up không tính giờ
+trong cùng Spark session, mỗi lần trên một DataFrame mới để Spark không dùng lại shuffle output
+cũ. Các runner lặp xoay vòng thứ tự biến thể giữa các vòng và báo cáo trung vị của ba vòng nếu
+không ghi chú khác.
 
-\subsection*{Spark jobs on Kubernetes}\label{sec:spark-jobs}
-Every Spark workload, from Silver ETL to a benchmark, is submitted by
-\Path{scripts/kubernetes/submit.py} as a short-lived Kubernetes Job. Table~\ref{tab:spark-job}
-gives its defaults and the environment variables that override them, and
-Table~\ref{tab:footprint} the resulting resource requests next to the 3.95 vCPU and 12 GiB of
-the standing platform.
+\subsection*{Spark job trên Kubernetes}\label{sec:spark-jobs}
+Mọi workload Spark, từ Silver ETL tới benchmark, đều được \Path{scripts/kubernetes/submit.py}
+gửi đi dưới dạng một Kubernetes Job ngắn hạn. Bảng~\ref{tab:spark-job} cho các giá trị mặc định
+và biến môi trường dùng để ghi đè, còn Bảng~\ref{tab:footprint} cho lượng tài nguyên request
+tương ứng, bên cạnh 3.95 vCPU và 12 GiB của nền tảng thường trực.
 
 \begin{table}[H]
 \centering
-\caption{Spark job defaults}
+\caption{Giá trị mặc định của Spark job}
 \label{tab:spark-job}
 \begin{tabularx}{\linewidth}{@{}L{.6}L{1.4}L{1.0}@{}}
 \toprule
-Setting & Default & Override \\
+Thiết lập & Mặc định & Ghi đè \\
 \midrule
-Image & \Path{skl/spark}: Spark 3.5.10, PySpark and the \Path{skl} package & \Path{SKL_SPARK_IMAGE} \\\rowline
-Deploy mode & \texttt{client}: the driver runs in the Job pod and Spark creates the executor
-pods & \\\rowline
-Driver & 1 core, 2,048 MiB heap + 512 MiB overhead (2.5 GiB) & \Path{SKL_DRIVER_CORES},
+Image & \Path{skl/spark}: Spark 3.5.10, PySpark và package \Path{skl} & \Path{SKL_SPARK_IMAGE} \\\rowline
+Deploy mode & \texttt{client}: driver chạy trong pod của Job và Spark tạo các executor pod & \\\rowline
+Driver & 1 core, heap 2,048 MiB + overhead 512 MiB (2.5 GiB) & \Path{SKL_DRIVER_CORES},
 \Path{SKL_DRIVER_MEMORY_MIB} \\\rowline
-Executors & 2 & \Path{SKL_EXECUTORS} \\\rowline
-Each executor & 1 core, 2,048 MiB heap + 512 MiB overhead (2.5 GiB) & \Path{SKL_EXECUTOR_CORES},
+Số executor & 2 & \Path{SKL_EXECUTORS} \\\rowline
+Mỗi executor & 1 core, heap 2,048 MiB + overhead 512 MiB (2.5 GiB) & \Path{SKL_EXECUTOR_CORES},
 \Path{SKL_EXECUTOR_MEMORY_MIB} \\\rowline
-Dynamic allocation & Off, so the executor count stays fixed & \\\rowline
-Shuffle partitions & 200; the benchmarks set 32 (Table~\ref{tab:spark-settings}) &
+Dynamic allocation & Tắt, nên số executor cố định & \\\rowline
+Shuffle partition & 200; các benchmark đặt 32 (Bảng~\ref{tab:spark-settings}) &
 \Path{SKL_SHUFFLE_PARTITIONS} \\\rowline
-Job retry & \texttt{backoffLimit: 0}: a failed run stops instead of restarting & \\\rowline
-Service account & \Path{skl-spark}, allowed to create and delete pods, services and config
-maps in the namespace & \\
+Thử lại Job & \texttt{backoffLimit: 0}: lần chạy lỗi sẽ dừng thay vì khởi động lại & \\\rowline
+Service account & \Path{skl-spark}, được tạo và xoá pod, service và config map trong namespace & \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Resource requests on the 12 vCPU cluster}
+\caption{Tài nguyên request trên cluster 12 vCPU}
 \label{tab:footprint}
 \begin{tabularx}{\linewidth}{@{}L{1.3}N{.9}N{1.0}L{.8}@{}}
 \toprule
-Scenario & Spark requests & Platform + Spark & Fits the cluster \\
+Kịch bản & Spark request & Nền tảng + Spark & Vừa cluster \\
 \midrule
-1 executor (scale-out) & 2 vCPU / 5 GiB & 5.95 vCPU / 17 GiB & Yes \\\rowline
-2 executors (default, fault recovery) & 3 vCPU / 7.5 GiB & 6.95 vCPU / 19.5 GiB & Yes \\\rowline
-4 executors (main benchmarks) & 5 vCPU / 12.5 GiB & 8.95 vCPU / 24.5 GiB & Yes, 75\% of the node vCPU \\
+1 executor (scale-out) & 2 vCPU / 5 GiB & 5.95 vCPU / 17 GiB & Có \\\rowline
+2 executor (mặc định, khôi phục lỗi) & 3 vCPU / 7.5 GiB & 6.95 vCPU / 19.5 GiB & Có \\\rowline
+4 executor (benchmark chính) & 5 vCPU / 12.5 GiB & 8.95 vCPU / 24.5 GiB & Có, 75\% vCPU của node \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Spark settings shared by every benchmark run}
+\caption{Thiết lập Spark dùng chung cho mọi lần chạy benchmark}
 \label{tab:spark-settings}
 \begin{tabularx}{\linewidth}{@{}p{.53\linewidth}p{.07\linewidth}Y@{}}
 \toprule
-Setting & Value & Purpose \\
+Thiết lập & Giá trị & Mục đích \\
 \midrule
-\Path{spark.sql.autoBroadcastJoinThreshold} & $-1$ & Join strategy is chosen only by explicit hints \\\rowline
-\Path{spark.sql.join.preferSortMergeJoin} & true & Sort-merge is the unhinted baseline \\\rowline
-\Path{spark.sql.adaptive.enabled} & false & Enabled only in the AQE variants \\\rowline
-\Path{spark.sql.adaptive.coalescePartitions.enabled} & false & Keeps the task count fixed \\\rowline
-\Path{spark.sql.shuffle.partitions} & 32 & About eight tasks per core at four executors \\\rowline
-\Path{spark.dynamicAllocation.enabled} & false & Fixed executor count \\\rowline
-\Path{spark.scheduler.minRegisteredResourcesRatio} & 1.0 & Waits for every executor before running \\\rowline
-\Path{spark.speculation} & false & No duplicate attempts that would hide stragglers \\
+\Path{spark.sql.autoBroadcastJoinThreshold} & $-1$ & Chiến lược join chỉ do hint tường minh quyết định \\\rowline
+\Path{spark.sql.join.preferSortMergeJoin} & true & Sort-merge là baseline khi không có hint \\\rowline
+\Path{spark.sql.adaptive.enabled} & false & Chỉ bật trong các biến thể AQE \\\rowline
+\Path{spark.sql.adaptive.coalescePartitions.enabled} & false & Giữ cố định số task \\\rowline
+\Path{spark.sql.shuffle.partitions} & 32 & Khoảng tám task mỗi core với bốn executor \\\rowline
+\Path{spark.dynamicAllocation.enabled} & false & Số executor cố định \\\rowline
+\Path{spark.scheduler.minRegisteredResourcesRatio} & 1.0 & Chờ đủ mọi executor rồi mới chạy \\\rowline
+\Path{spark.speculation} & false & Không chạy trùng task, để không che mất straggler \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Systems experiments and their variants}
+\caption{Các thí nghiệm hệ thống và biến thể}
 \begin{tabularx}{\linewidth}{@{}p{.17\linewidth}p{.40\linewidth}Y@{}}
 \toprule
-Experiment & Comparison & Evidence reported \\
+Thí nghiệm & So sánh & Bằng chứng báo cáo \\
 \midrule
-Join strategy & Sort-merge, broadcast of the institution projection, explicit repartition &
-Physical operators, elapsed time, shuffle bytes, spill and peak task memory \\\rowline
-Big-table join & Citation edges joined twice to Works: sort-merge, shuffled hash, broadcast &
-Elapsed time, CPU time, executor heap, broadcast failure \\\rowline
-Skew profile & Rows per key for six keys & Distinct keys, median, maximum and top keys \\\rowline
-Skew mitigation & Sort-merge, AQE skew split with and without shuffle compression, salting of all or only hot keys, broadcast of hot keys &
-Final AQE plan, task median and maximum, shuffle write, CPU time \\\rowline
-Salting sensitivity & 4, 8, 16 and 32 salt buckets & Elapsed time and longest task \\\rowline
-Scale-out & Nested cohorts at 1, 2 and 4 executors &
-Median time, strong speed-up, efficiency and weak scaling \\\rowline
-Shuffle partitions & 8, 16, 32, 64 and 128 partitions at 39 GB & Elapsed time, task count, peak task memory \\\rowline
-Partitioning & Year versus year plus 32 work-ID buckets &
-Files and bytes pruned, small-file counts, shuffle and Trino latency \\\rowline
-Fault recovery & Paired baseline and deletion of one executor pod during a shuffle &
-Loss detection, failed tasks, stage retries, runtime overhead and matching output \\
+Chiến lược join & Sort-merge, broadcast bảng institution đã chiếu cột, repartition tường minh &
+Physical operator, thời gian, shuffle byte, spill và bộ nhớ đỉnh mỗi task \\\rowline
+Join hai bảng lớn & Citation edge join hai lần với Works: sort-merge, shuffled hash, broadcast &
+Thời gian, CPU time, executor heap, broadcast thất bại \\\rowline
+Skew profile & Số dòng mỗi khoá cho sáu khoá & Số khoá phân biệt, trung vị, lớn nhất và các khoá nặng nhất \\\rowline
+Xử lý skew & Sort-merge, AQE skew split có và không nén shuffle, salting mọi khoá hoặc chỉ khoá nóng, broadcast khoá nóng &
+AQE plan cuối, task trung vị và lớn nhất, shuffle write, CPU time \\\rowline
+Độ nhạy salting & 4, 8, 16 và 32 salt bucket & Thời gian và task dài nhất \\\rowline
+Scale-out & Các cohort lồng nhau với 1, 2 và 4 executor &
+Thời gian trung vị, strong speed-up, hiệu suất và weak scaling \\\rowline
+Số shuffle partition & 8, 16, 32, 64 và 128 partition ở 39 GB & Thời gian, số task, bộ nhớ đỉnh mỗi task \\\rowline
+Partitioning & Theo năm so với năm cộng 32 bucket theo work ID &
+File và byte được prune, số file nhỏ, shuffle và độ trễ Trino \\\rowline
+Khôi phục lỗi & Cặp baseline và lần xoá một executor pod trong lúc shuffle &
+Phát hiện mất executor, task lỗi, stage retry, chi phí thời gian và kết quả khớp \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Join variants}
-The broadcast variant marks the institution projection with a broadcast hint and keeps the
-works--authorship join as sort-merge, so only one join changes. The repartition variant calls
-\texttt{repartition(32, key)} on both inputs before each join. The citation join follows each
-citation edge to the primary topic of the citing and the cited work, so both of its joins
-involve the works table, with 2.4 to 22.7 million rows depending on the cohort. Its
-\texttt{shuffle\_hash} variant hints both works projections, which removes the sort, and its
-broadcast variant hints both. A broadcast failure is recorded as the result of that run rather
-than aborting the series.
+\section{Các biến thể join}
+Biến thể broadcast đánh dấu bảng institution đã chiếu cột bằng broadcast hint và giữ join
+works--authorship là sort-merge, nên chỉ một join thay đổi. Biến thể repartition gọi
+\texttt{repartition(32, key)} trên cả hai đầu vào trước mỗi join. Citation join đi theo mỗi
+citation edge tới topic chính của work trích dẫn và work được trích, nên cả hai join của nó đều
+dùng bảng works, có từ 2.4 tới 22.7 triệu dòng tuỳ cohort. Biến thể \texttt{shuffle\_hash} đặt
+hint cho cả hai phép chiếu của works, bỏ được bước sort, còn biến thể broadcast đặt broadcast
+hint cho cả hai. Một lần broadcast thất bại được ghi nhận là kết quả của lần chạy đó thay vì
+dừng cả chuỗi.
 
-\section{Skewed workload and mitigations}
-The representative join is not strongly skewed because its institution side is small. The peer
-workload compares every attributed work with a hash-selected sample of works from the same
-institution, keeping one work in 64, 1,024 or 2,024 for the 5, 20 and 39 GB cohorts. Both sides
-carry the institution key, so an institution with $a$ attributed works and $b$ sampled peers
-produces $a \cdot b$ pairs and the largest institution dominates one reducer. The mitigations are:
+\section{Workload skew và các cách xử lý}
+Join đại diện không bị skew nặng vì phía institution nhỏ. Workload peer so sánh mỗi work đã gắn
+institution với một mẫu work chọn theo hash từ cùng institution, giữ một work trên 64, 1,024
+hoặc 2,024 cho các cohort 5, 20 và 39 GB. Cả hai phía đều mang khoá institution, nên một
+institution có $a$ work gắn với nó và $b$ peer được chọn sẽ sinh ra $a \cdot b$ cặp, và
+institution lớn nhất chi phối một reducer. Các cách xử lý gồm:
 \begin{itemize}
-  \item \textbf{AQE}: adaptive skew join with a 200 KB threshold and a factor of 1.5, deliberately
-    low so that size limits cannot prevent a split, and an advisory size of 128 KB, 512 KB and
-    1 MB for the 5, 20 and 39 GB cohorts. Country lookups are broadcast first so that both join inputs come
-    directly from a shuffle, which AQE requires.
-  \item \textbf{AQE, uncompressed}: the same with \Path{spark.shuffle.compress=false}, to test
-    whether compressed partition sizes hide the skew from AQE.
-  \item \textbf{Salting}: each attributed row receives a salt $\texttt{xxhash64}(\textit{work\_id},
-    7) \bmod k$ and each peer row is replicated $k$ times, one copy per salt, with $k=16$ by
-    default. The seed differs from the sampling hash, whose values are all multiples of the
-    sample size.
-  \item \textbf{Hot-key variants}: institutions holding at least 1\% of all links are found
-    inside the timed query. Only they are salted, or their peers are collected into one list per
-    institution, broadcast and exploded.
+  \item \textbf{AQE}: adaptive skew join với ngưỡng 200 KB và hệ số 1.5, cố ý đặt thấp để giới
+    hạn kích thước không cản việc tách, và advisory size 128 KB, 512 KB và 1 MB cho các cohort
+    5, 20 và 39 GB. Phép tra quốc gia được broadcast trước để cả hai đầu vào của join đến trực
+    tiếp từ một shuffle, điều mà AQE yêu cầu.
+  \item \textbf{AQE, không nén}: như trên nhưng đặt \Path{spark.shuffle.compress=false}, để kiểm
+    tra xem kích thước partition sau nén có che mất skew khỏi AQE hay không.
+  \item \textbf{Salting}: mỗi dòng phía attributed nhận salt $\texttt{xxhash64}(\textit{work\_id},
+    7) \bmod k$ và mỗi dòng peer được nhân bản $k$ lần, mỗi bản một salt, mặc định $k=16$. Seed
+    khác với hash lấy mẫu, vì mọi giá trị của hash lấy mẫu đều là bội của cỡ mẫu.
+  \item \textbf{Biến thể hot key}: các institution chiếm ít nhất 1\% tổng số liên kết được tìm
+    ngay trong truy vấn được đo. Chỉ chúng được salt, hoặc peer của chúng được gom thành một danh
+    sách cho mỗi institution, broadcast rồi explode.
 \end{itemize}
 
-\section{Fault injection}
-A background thread polls the Spark REST API every 0.5 s for an active stage of the timed job
-that has started reading shuffle data. It maps a running task to its executor pod through the
-Kubernetes API and deletes that pod with a zero grace period and a UID precondition. The run is
-paired with a baseline started immediately before it; the code rejects a baseline with a
-different dataset, snapshot, partition count or Spark configuration. Detection time is the gap
-between the delete request and the executor-removed event in the Spark event log. A run fails
-by itself if no executor loss was observed or the output differs from the baseline.
+\section{Tiêm lỗi}
+Một luồng nền hỏi Spark REST API mỗi 0.5 s để tìm stage đang chạy của job được đo mà đã bắt đầu
+đọc shuffle data. Nó ánh xạ một task đang chạy sang executor pod tương ứng qua Kubernetes API và
+xoá pod đó với grace period bằng 0 và điều kiện UID. Lần chạy được ghép cặp với một baseline
+chạy ngay trước đó; code từ chối baseline khác dataset, snapshot, số partition hay cấu hình
+Spark. Thời gian phát hiện là khoảng cách giữa yêu cầu xoá và sự kiện executor-removed trong
+Spark event log. Lần chạy tự báo lỗi nếu không quan sát được việc mất executor hoặc kết quả khác
+baseline.
 
-\section{Plan interpretation}
-Inspect the final adaptive plan before attributing a speedup to a join policy. A
-\texttt{BroadcastHashJoin} can remove the need to shuffle the large relation at that join
-boundary. An explicit repartition can reproduce exchanges already required by sort-merge.
-For skew, compare the maximum task duration to the median and inspect whether AQE actually
-split partitions. Spark SQL emits physical plans and stage metrics suited to these
-comparisons \cite{spark}. Metrics are taken from the stages of the timed job only, which the
-runner labels with its own job group.
+\section{Diễn giải plan}
+Cần xem adaptive plan cuối cùng trước khi quy một mức tăng tốc cho chính sách join. Một
+\texttt{BroadcastHashJoin} có thể bỏ việc shuffle quan hệ lớn tại ranh giới join đó. Một phép
+repartition tường minh có thể chỉ lặp lại các exchange mà sort-merge vốn đã cần. Với skew, so
+sánh thời gian task dài nhất với trung vị và kiểm tra AQE có thực sự tách partition hay không.
+Spark SQL cung cấp physical plan và metric theo stage phù hợp cho các so sánh này \cite{spark}.
+Metric chỉ lấy từ các stage của job được đo, được runner gắn nhãn bằng job group riêng.
 
-Use a fixed cohort to calculate strong scaling, with $S_p=T_1/T_p$ and $E_p=S_p/p$. Weak scaling
-compares cohorts whose input per executor is similar. Keep the Spark benchmark timing window
-separate from Kubernetes Job wall time, which can include scheduling, executor startup and
+Dùng một cohort cố định để tính strong scaling, với $S_p=T_1/T_p$ và $E_p=S_p/p$. Weak scaling so
+sánh các cohort có lượng đầu vào mỗi executor tương đương. Cửa sổ đo của benchmark Spark được
+tách khỏi thời gian của Kubernetes Job, vốn có thể gồm cả lập lịch, khởi động executor và
 warm-up.
 
 \begin{figure}[H]
-\centering\EvidenceImage{spark-dag.png}{28mm}{79mm}{Spark UI stage DAG and final physical plan for the matched join run}
-\caption{Spark UI stage DAG of the 39 GB sort-merge institution join with four executors and
-32 shuffle partitions. Stages 30, 32 and 34 scan the three Iceberg tables, stage 31 aggregates
-the authorships, stages 33 and 35 hold the two sort-merge joins and stages 36--37 the final
-aggregation. The capture is a warm-up execution; timed executions run the same plan.}
+\centering\EvidenceImage{spark-dag.png}{28mm}{79mm}{Spark UI stage DAG và physical plan cuối của lần chạy join}
+\caption{Spark UI stage DAG của sort-merge institution join trên cohort 39 GB với bốn executor
+và 32 shuffle partition. Stage 30, 32 và 34 quét ba bảng Iceberg, stage 31 gom nhóm authorship,
+stage 33 và 35 chứa hai sort-merge join, stage 36--37 là phép gom nhóm cuối. Ảnh chụp từ một lần
+warm-up; các lần chạy được đo dùng cùng plan.}
 \end{figure}

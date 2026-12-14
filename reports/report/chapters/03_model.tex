@@ -1,168 +1,168 @@
-\chapter{Cohort selection and table design}
+\chapter{Chọn cohort và thiết kế bảng}
 
-\section{The OpenAlex dataset}
-OpenAlex is an open catalogue of the global research system that describes works, authors,
-institutions, topics and sources and the links between them; its data is released under the
-CC0 licence. The project reads the snapshot that OpenAlex publishes in the public S3 bucket
-\Path{s3://openalex} as gzip-compressed JSON Lines files, one folder per entity, split into
-\Path{updated_date=...} partitions of \Path{part_NNNN.gz} files \cite{openalex}. All cohorts
-use the release of October 14, 2026.
+\section{Bộ dữ liệu OpenAlex}
+OpenAlex là danh mục mở về hệ thống nghiên cứu toàn cầu, mô tả works, authors, institutions,
+topics, sources và liên kết giữa chúng; dữ liệu được phát hành theo giấy phép CC0. Dự án đọc
+snapshot mà OpenAlex công bố trong bucket S3 công khai \Path{s3://openalex}, dưới dạng file JSON
+Lines nén gzip, mỗi loại thực thể một thư mục, chia theo partition \Path{updated_date=...} gồm
+các file \Path{part_NNNN.gz} \cite{openalex}. Mọi cohort dùng bản phát hành ngày 14/10/2026.
 
 \begin{table}[H]
 \centering
-\caption{Dataset summary}
+\caption{Tóm tắt bộ dữ liệu}
 \label{tab:dataset}
 \begin{tabularx}{\linewidth}{@{}L{.6}L{1.4}@{}}
 \toprule
-Item & Value \\
+Mục & Giá trị \\
 \midrule
-Source & OpenAlex snapshot, public bucket \Path{s3://openalex}, prefix \Path{data/jsonl/} \\\rowline
-Release & October 14, 2026 \\\rowline
-Licence & CC0 (public domain) \\\rowline
-Format & Gzip-compressed JSON Lines, one record per line \\\rowline
-Entities used & Works, authors, institutions, topics, sources \\\rowline
-Selection recipe & Seed \texttt{skl-openalex-v1}; byte budget split 85\% works, 12\% authors and
-1\% each for institutions, topics and sources; targets of 5, 20 and 40 GB \\\rowline
-Cohorts & 4.21, 19.47 and 39.18 GB compressed (74, 243 and 355 files) \\\rowline
-Silver size of the main cohort & 22.7 M works, 23.3 M authors, 143,539 institutions, 4,516
-topics, 268,629 sources, 54.9 M authorships, 9.3 M citation edges \\
+Nguồn & OpenAlex snapshot, bucket công khai \Path{s3://openalex}, prefix \Path{data/jsonl/} \\\rowline
+Bản phát hành & 14/10/2026 \\\rowline
+Giấy phép & CC0 (public domain) \\\rowline
+Định dạng & JSON Lines nén gzip, mỗi dòng một bản ghi \\\rowline
+Thực thể sử dụng & Works, authors, institutions, topics, sources \\\rowline
+Công thức chọn & Seed \texttt{skl-openalex-v1}; ngân sách byte chia 85\% works, 12\% authors và
+1\% cho mỗi loại institutions, topics, sources; mục tiêu 5, 20 và 40 GB \\\rowline
+Cohort & 4.21, 19.47 và 39.18 GB nén (74, 243 và 355 file) \\\rowline
+Kích thước Silver của cohort chính & 22.7 M works, 23.3 M authors, 143,539 institutions, 4,516
+topics, 268,629 sources, 54.9 M authorship, 9.3 M citation edge \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Files and compressed size per entity, and the fields kept by the Silver ETL}
+\caption{Số file và dung lượng nén theo thực thể, cùng các trường được Silver ETL giữ lại}
 \label{tab:entities}
 {\small
 \begin{tabularx}{\linewidth}{@{}L{.55}N{.65}N{.65}N{.65}L{2.5}@{}}
 \toprule
-Entity & 5 GB & 20 GB & 39 GB & Fields read from the JSON records \\
+Thực thể & 5 GB & 20 GB & 39 GB & Trường đọc từ bản ghi JSON \\
 \midrule
-Works & 16 / 3.85 GB & 53 / 16.86 GB & 95 / 33.98 GB & ID, DOI, title, type, publication year,
-citation count, open-access status, primary source and topic, authorships with institutions,
+Works & 16 / 3.85 GB & 53 / 16.86 GB & 95 / 33.98 GB & ID, DOI, tiêu đề, loại, năm xuất bản,
+số trích dẫn, trạng thái open access, source và topic chính, authorship kèm institution,
 topics, referenced works \\\rowline
-Authors & 5 / 0.33 GB & 16 / 2.28 GB & 35 / 4.63 GB & ID, name, ORCID, works count, citation
-count \\\rowline
-Institutions & 15 / 23 MB & 76 / 198 MB & 83 / 200 MB & ID, name, country code, type, ROR \\\rowline
-Topics & 6 / 7 MB & 6 / 7 MB & 6 / 7 MB & ID, name, score, subfield, field, domain \\\rowline
-Sources & 32 / 1 MB & 92 / 122 MB & 136 / 364 MB & ID, name, type, ISSN-L, open-access flag \\
+Authors & 5 / 0.33 GB & 16 / 2.28 GB & 35 / 4.63 GB & ID, tên, ORCID, số work, số trích dẫn \\\rowline
+Institutions & 15 / 23 MB & 76 / 198 MB & 83 / 200 MB & ID, tên, mã quốc gia, loại, ROR \\\rowline
+Topics & 6 / 7 MB & 6 / 7 MB & 6 / 7 MB & ID, tên, score, subfield, field, domain \\\rowline
+Sources & 32 / 1 MB & 92 / 122 MB & 136 / 364 MB & ID, tên, loại, ISSN-L, cờ open access \\
 \bottomrule
 \end{tabularx}}
 \end{table}
 
-Works dominate the input: they carry the embedded authorships, topics and references from
-which the Silver bridge tables are built, while the entity files add full profiles for the
-authors, institutions, topics and sources they happen to contain.
+Works chiếm phần lớn đầu vào: chúng mang sẵn authorship, topic và tài liệu tham khảo, từ đó
+dựng các bảng cầu nối (bridge) của Silver, còn file của các thực thể khác bổ sung hồ sơ đầy đủ
+cho những author, institution, topic và source mà chúng tình cờ chứa.
 
-\section{Deterministic shard selection}
-The planner ranks file keys by \texttt{SHA-256(seed, key)} within each OpenAlex entity and takes a prefix
-under its byte budget. The main recipe targets 40 GB and weights Works at 85\%, Authors at 12\%,
-and Institutions, Topics and Sources at 1\% each. The lock records the exact keys, lengths, ETags
-and release date. A byte-length check and SHA-256 accompany ingestion. The fixed release and
-ranking permit nested smaller cohorts for scale experiments \cite{openalex}.
+\section{Chọn shard tất định}
+Bộ lập kế hoạch xếp hạng các khoá file theo \texttt{SHA-256(seed, key)} trong từng loại thực thể
+OpenAlex và lấy một tiền tố nằm trong ngân sách byte. Công thức chính nhắm 40 GB với trọng số
+85\% cho Works, 12\% cho Authors và 1\% cho mỗi loại Institutions, Topics, Sources. File lock ghi
+chính xác các khoá, độ dài, ETag và ngày phát hành. Quá trình ingestion kiểm tra độ dài byte và
+SHA-256. Bản phát hành cố định cùng thứ tự xếp hạng cho phép các cohort nhỏ hơn nằm lồng trong
+cohort lớn để làm thí nghiệm quy mô \cite{openalex}.
 
 \begin{table}[H]
 \centering
-\caption{Input cohorts and confirmed publication state}
+\caption{Các cohort đầu vào và trạng thái đã xác nhận}
 \begin{tabularx}{\linewidth}{@{}p{.24\linewidth}p{.28\linewidth}Y@{}}
 \toprule
-Cohort & Compressed size & Confirmed state \\
+Cohort & Dung lượng nén & Trạng thái đã xác nhận \\
 \midrule
-Nominal 5 GB & 4.21 GB, 74 shards & Bronze, Silver and Gold complete. Cloud dashboard query checked. \\\rowline
-Nominal 20 GB & 19.47 GB, 243 shards & Bronze, Silver and Gold (\Path{gold_20gb}, run \Path{gold-20gb-f52ca8fa-1}, 456 s) complete. \\\rowline
-Main release cohort & 39.18 GB, 355 shards & Bronze, Silver and Gold (\Path{gold_39gb}, run \Path{gold-39gb-fc027033-1}, 728 s) complete. \\
+Danh nghĩa 5 GB & 4.21 GB, 74 shard & Bronze, Silver và Gold hoàn tất. Đã kiểm tra truy vấn dashboard trên cloud. \\\rowline
+Danh nghĩa 20 GB & 19.47 GB, 243 shard & Bronze, Silver và Gold (\Path{gold_20gb}, run \Path{gold-20gb-f52ca8fa-1}, 456 s) hoàn tất. \\\rowline
+Cohort chính & 39.18 GB, 355 shard & Bronze, Silver và Gold (\Path{gold_39gb}, run \Path{gold-39gb-fc027033-1}, 728 s) hoàn tất. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:entities} gives the files per entity. The 39 GB Silver
-\Path{works} table holds 22,707,645 rows and the 20 GB table 11,631,825 rows. The study interprets trends within
-the selected cohort and reports its coverage separately from global OpenAlex counts.
+Bảng~\ref{tab:entities} cho số file theo thực thể. Bảng Silver \Path{works} của cohort 39 GB có
+22,707,645 dòng, của cohort 20 GB có 11,631,825 dòng. Các xu hướng được diễn giải trong phạm vi
+cohort đã chọn, tách biệt với số liệu toàn cầu của OpenAlex.
 
-\section{Bronze checks and raw filtering}
-Bronze is a byte-exact, immutable copy of the selected OpenAlex shards; it removes no records.
-Its checks work on whole files and guarantee that every run reads the same input. Records are
-filtered only when Spark reads Bronze and writes Silver. Table~\ref{tab:bronze} lists both
-stages as implemented in \Path{src/skl/ingestion/openalex_downloader.py} and
+\section{Kiểm tra Bronze và lọc dữ liệu thô}
+Bronze là bản sao bất biến, đúng từng byte của các shard OpenAlex đã chọn; nó không loại bỏ bản
+ghi nào. Các bước kiểm tra ở đây làm trên cả file và bảo đảm mọi lần chạy đọc cùng một đầu vào.
+Bản ghi chỉ bị lọc khi Spark đọc Bronze và ghi Silver. Bảng~\ref{tab:bronze} liệt kê cả hai giai
+đoạn, theo cài đặt trong \Path{src/skl/ingestion/openalex_downloader.py} và
 \Path{src/skl/etl/bronze_to_silver.py}.
 
 \begin{table}[H]
 \centering
-\caption{File checks on the way into Bronze and record filters on the way into Silver}
+\caption{Kiểm tra file khi vào Bronze và lọc bản ghi khi vào Silver}
 \label{tab:bronze}
 \begin{tabularx}{\linewidth}{@{}L{.55}L{1.45}L{1.0}@{}}
 \toprule
-Step & Rule & Effect \\
+Bước & Quy tắc & Tác dụng \\
 \midrule
-\multicolumn{3}{@{}l}{\textit{File level: OpenAlex release to Bronze}} \\\rowline
-Shard selection & Rank shard keys by \texttt{SHA-256(seed, key)} per entity and take a prefix
-under the byte budget; every entity needs one shard, keys must be unique, lie under the
-release prefix and total at most 60 GB & Reproducible, nested cohorts \\\rowline
-Planning & \texttt{HEAD} each selected object: its size must equal the manifest's content
-length; record its ETag and recheck the manifest ETags & Rejects a release that changed
-during planning \\\rowline
-Download & \texttt{GET} with \texttt{If-Match} on the ETag; the streamed byte count must equal
-the planned size; the SHA-256 is stored as object metadata & Detects truncated or changed
-downloads \\\rowline
-Immutable write & An existing object with another size, ETag or checksum is rejected instead
-of overwritten & Bronze is never silently replaced \\\rowline
-Completion manifest & Written only after all copies succeed; the dataset ID is a hash of the
-lock, and Silver verifies it and reads only the listed paths & No partial or mixed cohort is
-read \\\rowline
-\multicolumn{3}{@{}l}{\textit{Record level: Bronze to Silver}} \\\rowline
-Schema projection & Read JSON Lines with an explicit schema of the needed fields in
-\texttt{FAILFAST} mode & Unused fields dropped; a malformed line stops the job \\\rowline
-ID normalization & IDs must match \texttt{(https://openalex.org/)?X[0-9]+}; anything else
-becomes null, and rows without an entity ID are dropped & Uniform short IDs, no invalid
-keys \\\rowline
-Work deduplication & One record per \texttt{work\_id}; conflicts resolved by the largest
-projected record & Deterministic, unique works \\\rowline
-Dimensions & Full entity records are merged with references embedded in works; a full record
-wins and \texttt{has\_full\_profile} marks the source & Every referenced entity has a row \\\rowline
-Authorships & One row per work, author and institution; rows without author ID dropped,
-duplicates removed & Clean work--author--institution bridge \\\rowline
-Topics & Primary and listed topics; rows without topic ID dropped, highest score kept per
-work and topic & One row per work and topic \\\rowline
-Citations & Cited work must be in the cohort, self-citations and duplicates removed &
-Closed citation graph \\
+\multicolumn{3}{@{}l}{\textit{Mức file: bản phát hành OpenAlex vào Bronze}} \\\rowline
+Chọn shard & Xếp hạng khoá shard theo \texttt{SHA-256(seed, key)} trong từng thực thể và lấy
+tiền tố trong ngân sách byte; mỗi thực thể cần ít nhất một shard, khoá phải duy nhất, nằm trong
+prefix của bản phát hành và tổng không quá 60 GB & Cohort tái lập được và lồng nhau \\\rowline
+Lập kế hoạch & Gửi \texttt{HEAD} tới từng object đã chọn: kích thước phải bằng content length
+trong manifest; ghi lại ETag và kiểm tra lại ETag của manifest & Từ chối bản phát hành bị thay
+đổi trong lúc lập kế hoạch \\\rowline
+Tải về & \texttt{GET} kèm \texttt{If-Match} theo ETag; số byte nhận được phải bằng kích thước dự
+kiến; SHA-256 được lưu làm metadata của object & Phát hiện file tải thiếu hoặc bị thay đổi \\\rowline
+Ghi bất biến & Object đã tồn tại nhưng khác kích thước, ETag hoặc checksum thì bị từ chối thay vì
+ghi đè & Bronze không bao giờ bị thay thế âm thầm \\\rowline
+Manifest hoàn tất & Chỉ ghi sau khi mọi bản sao thành công; dataset ID là hash của file lock,
+Silver kiểm tra nó và chỉ đọc các đường dẫn được liệt kê & Không đọc cohort dở dang hoặc lẫn
+lộn \\\rowline
+\multicolumn{3}{@{}l}{\textit{Mức bản ghi: Bronze vào Silver}} \\\rowline
+Chiếu schema & Đọc JSON Lines với schema tường minh gồm các trường cần dùng, ở chế độ
+\texttt{FAILFAST} & Bỏ các trường không dùng; một dòng lỗi định dạng làm job dừng \\\rowline
+Chuẩn hoá ID & ID phải khớp \texttt{(https://openalex.org/)?X[0-9]+}; giá trị khác thành null,
+và dòng không có ID thực thể bị loại & ID ngắn thống nhất, không có khoá sai \\\rowline
+Loại trùng work & Mỗi \texttt{work\_id} giữ một bản ghi; khi xung đột thì giữ bản ghi chiếu lớn
+nhất & Works duy nhất và tất định \\\rowline
+Bảng chiều (dimension) & Bản ghi đầy đủ của thực thể được gộp với tham chiếu nhúng trong works;
+bản ghi đầy đủ được ưu tiên và \texttt{has\_full\_profile} ghi nguồn gốc & Mọi thực thể được
+tham chiếu đều có một dòng \\\rowline
+Authorship & Mỗi dòng là một bộ work, author và institution; loại dòng không có author ID và
+dòng trùng & Bảng cầu nối work--author--institution sạch \\\rowline
+Topic & Topic chính và các topic được liệt kê; loại dòng không có topic ID, giữ score cao nhất
+cho mỗi cặp work và topic & Mỗi cặp work--topic một dòng \\\rowline
+Citation & Work được trích phải nằm trong cohort, loại tự trích dẫn và cạnh trùng & Đồ thị
+trích dẫn khép kín \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The result is checked on Silver itself: in all three cohorts no authorship refers to a
-missing author, institution or work (Table~\ref{tab:eda-profile}). No filter checks whether a
-value is plausible: Silver keeps publication years such as 1400 or 2050, and the Gold queries
-drop only works without a year. A year-range filter in Gold would remove these outliers.
+Kết quả được kiểm tra ngay trên Silver: ở cả ba cohort không có authorship nào trỏ tới author,
+institution hay work không tồn tại (Bảng~\ref{tab:eda-profile}). Không có bộ lọc nào kiểm tra
+tính hợp lý của giá trị: Silver vẫn giữ các năm xuất bản như 1400 hay 2050, và các truy vấn Gold
+chỉ loại work không có năm. Một bộ lọc khoảng năm trong Gold sẽ loại được các giá trị ngoại lai
+này.
 
-\section{Silver entities and relationships}
+\section{Thực thể và quan hệ trong Silver}
 \begin{figure}[H]
 \centering\SilverDiagram
-\caption{Logical Silver entity relationships. Roles on the citation bridge distinguish the citing and cited work.}
+\caption{Quan hệ logic giữa các thực thể Silver. Vai trò trên bảng citation phân biệt work trích dẫn và work được trích.}
 \label{fig:erd}
 \end{figure}
 
-\Path{works}, \Path{authors}, \Path{institutions}, \Path{topics} and \Path{sources} use normalized
-OpenAlex IDs. Silver retains embedded author, institution, topic and source references when an
-independently selected entity shard lacks a full record. It deduplicates citation edges, excludes
-self-edges and keeps cited endpoints inside the cohort. The \Path{works} table partitions by
-publication year. \Path{work_authorships} and \Path{work_topics} bucket by work ID. The
-citation bridge partitions by citing year. A bucket layout controls file placement and can
-influence reads. The observed Spark physical plan determines shuffle behavior.
+\Path{works}, \Path{authors}, \Path{institutions}, \Path{topics} và \Path{sources} dùng ID
+OpenAlex đã chuẩn hoá. Silver giữ lại các tham chiếu author, institution, topic và source nhúng
+trong works khi shard thực thể được chọn độc lập không có bản ghi đầy đủ. Bảng citation được
+loại cạnh trùng, bỏ cạnh tự trỏ và chỉ giữ work được trích nằm trong cohort. Bảng \Path{works}
+partition theo năm xuất bản. \Path{work_authorships} và \Path{work_topics} dùng bucket theo
+work ID. Bảng citation partition theo năm của work trích dẫn. Layout bucket quyết định vị trí
+file và có thể ảnh hưởng tới việc đọc; còn hành vi shuffle do physical plan thực tế của Spark
+quyết định.
 
-\section{Exploratory analysis of the Silver tables}
-Before the experiments, the Silver tables of all three cohorts were profiled with Trino on
-December 14, 2026 (queries and raw results in \Path{experiments/eda/}). Every profiled table was
-at the snapshot written by its own cohort, identified by the \texttt{skl.dataset-id} property.
-Tables~\ref{tab:eda-counts} and~\ref{tab:eda-profile} summarize the result.
+\section{Phân tích khám phá (EDA) các bảng Silver}
+Trước khi làm thí nghiệm, các bảng Silver của cả ba cohort được khảo sát bằng Trino ngày
+14/12/2026 (truy vấn và kết quả thô trong \Path{experiments/eda/}). Mỗi bảng được khảo sát ở
+snapshot do chính cohort của nó ghi, xác định qua thuộc tính \texttt{skl.dataset-id}.
+Bảng~\ref{tab:eda-counts} và~\ref{tab:eda-profile} tóm tắt kết quả.
 
 \begin{table}[H]
 \centering
-\caption{Silver row counts per cohort}
+\caption{Số dòng các bảng Silver theo cohort}
 \label{tab:eda-counts}
 \begin{tabularx}{\linewidth}{@{}L{1.3}N{.9}N{.9}N{.9}@{}}
 \toprule
-Table & 5 GB & 20 GB & 39 GB \\
+Bảng & 5 GB & 20 GB & 39 GB \\
 \midrule
 \Path{works} & 2,427,514 & 11,631,825 & 22,707,645 \\
 \Path{authors} & 4,533,132 & 13,753,933 & 23,258,837 \\
@@ -178,29 +178,29 @@ Table & 5 GB & 20 GB & 39 GB \\
 
 \begin{table}[H]
 \centering
-\caption{Profile of the Silver data. Values marked * come from approximate distinct counts or
-from a 1/16 hash sample of works or authors, because the exact grouping exceeded Trino's 1 GB
-per-node memory limit.}
+\caption{Hồ sơ dữ liệu Silver. Giá trị đánh dấu * lấy từ phép đếm distinct xấp xỉ hoặc từ mẫu
+hash 1/16 của works hay authors, vì phép gom nhóm chính xác vượt giới hạn bộ nhớ 1 GB mỗi node
+của Trino.}
 \label{tab:eda-profile}
 \begin{tabularx}{\linewidth}{@{}L{2.05}N{.62}N{.62}N{.71}@{}}
 \toprule
-Measure & 5 GB & 20 GB & 39 GB \\
+Chỉ số & 5 GB & 20 GB & 39 GB \\
 \midrule
-Works published 2000--2025 & 69.5\% & 71.4\% & 71.5\% \\\rowline
-Works without publication year & 2.7\% & 2.8\% & 2.2\% \\\rowline
-Works without DOI & 29.8\% & 33.5\% & 33.6\% \\\rowline
-Open-access works & 51.2\% & 51.3\% & 49.9\% \\\rowline
-Journal articles among works & 56.3\% & 51.8\% & 55.2\% \\\rowline
-Works never cited & 70.8\% & 75.4\% & 73.7\% \\\rowline
-Citations per work: mean / 90th / 99th percentile & 11.0 / 19 / 198 & 7.7 / 12 / 141 & 7.4 / 12 / 132 \\\rowline
-Works with at least one authorship & 94.9\% & 74.9\% & 77.0\%* \\\rowline
-Distinct authors in authorships & 3.74 M & 10.99 M & 17.9 M \\\rowline
-Authors per work, mean (single-author works) & 2.57 (52.5\%) & 2.73 (50.0\%) & 2.78 (48.7\%)* \\\rowline
-Works per author, mean (authors with one work) & 1.58 (81.3\%) & 2.17 (69.6\%) & 2.75 (64.7\%)* \\\rowline
-Authorships without institution & 45.5\% & 41.5\% & 39.1\% \\\rowline
-Countries of institutions & 222 & 231 & 231 \\\rowline
-Citation edges inside the cohort per work & 0.07 & 0.21 & 0.41 \\\rowline
-Authorships with unknown author, institution or work & 0 & 0 & 0 \\
+Work xuất bản 2000--2025 & 69.5\% & 71.4\% & 71.5\% \\\rowline
+Work không có năm xuất bản & 2.7\% & 2.8\% & 2.2\% \\\rowline
+Work không có DOI & 29.8\% & 33.5\% & 33.6\% \\\rowline
+Work open access & 51.2\% & 51.3\% & 49.9\% \\\rowline
+Tỉ lệ journal article & 56.3\% & 51.8\% & 55.2\% \\\rowline
+Work chưa từng được trích dẫn & 70.8\% & 75.4\% & 73.7\% \\\rowline
+Trích dẫn mỗi work: trung bình / phân vị 90 / phân vị 99 & 11.0 / 19 / 198 & 7.7 / 12 / 141 & 7.4 / 12 / 132 \\\rowline
+Work có ít nhất một authorship & 94.9\% & 74.9\% & 77.0\%* \\\rowline
+Số author phân biệt trong authorship & 3.74 M & 10.99 M & 17.9 M \\\rowline
+Author mỗi work, trung bình (work một tác giả) & 2.57 (52.5\%) & 2.73 (50.0\%) & 2.78 (48.7\%)* \\\rowline
+Work mỗi author, trung bình (author chỉ có một work) & 1.58 (81.3\%) & 2.17 (69.6\%) & 2.75 (64.7\%)* \\\rowline
+Authorship không có institution & 45.5\% & 41.5\% & 39.1\% \\\rowline
+Số quốc gia của các institution & 222 & 231 & 231 \\\rowline
+Citation edge trong cohort trên mỗi work & 0.07 & 0.21 & 0.41 \\\rowline
+Authorship trỏ tới author, institution hoặc work không tồn tại & 0 & 0 & 0 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -208,31 +208,30 @@ Authorships with unknown author, institution or work & 0 & 0 & 0 \\
 \begin{figure}[H]
 \centering
 \includegraphics[width=.92\linewidth]{../figures/eda-years.png}
-\caption{Share of each cohort's works by publication year, 1990--2025.}
+\caption{Tỉ lệ work theo năm xuất bản của từng cohort, 1990--2025.}
 \label{fig:eda-years}
 \end{figure}
 
-\paragraph{Coverage and representativeness.} The three cohorts have almost the same profile:
-the year distribution in Figure~\ref{fig:eda-years} overlaps, about half of the works are open
-access, and journal articles make up just over half of the works, followed by datasets
-(15--18\%). The smaller cohorts are therefore scaled-down samples of the main cohort rather
-than different populations, which supports the scale comparisons in Chapter 5. Activity grows
-steadily after 2000 and peaks in 2025, which alone holds 8.6--10.3\% of the works.
+\paragraph{Độ bao phủ và tính đại diện.} Ba cohort có hồ sơ gần như giống nhau: phân bố theo
+năm ở Hình~\ref{fig:eda-years} chồng lên nhau, khoảng một nửa số work là open access, và journal
+article chiếm hơn một nửa, tiếp theo là dataset (15--18\%). Vì vậy các cohort nhỏ là mẫu thu nhỏ
+của cohort chính chứ không phải các quần thể khác nhau, điều này hỗ trợ các so sánh quy mô ở
+Chương 5. Số công bố tăng đều sau năm 2000 và đạt đỉnh năm 2025, riêng năm này chiếm
+8.6--10.3\% số work.
 
-\paragraph{Data quality.} Publication years range from 1400 to 2050, so year-based analyses
-should be restricted to plausible years; 2.2--2.8\% of the works have no year and about a third
-no DOI. Referential integrity holds: no authorship points to an author, institution or work
-missing from Silver. Dimension tables contain more entities than the facts reference, because
-entity shards are selected independently of the works: the 39 GB \Path{authors} table holds
-23.3 M authors, of which 17.9 M appear in an authorship and 27.7\% have a full profile; the
-remaining rows are stubs built from embedded references. About 40\% of authorships carry no
-institution, so institution and country analyses cover only the affiliated part of the data.
+\paragraph{Chất lượng dữ liệu.} Năm xuất bản trải từ 1400 tới 2050, nên các phân tích theo năm
+cần giới hạn trong khoảng hợp lý; 2.2--2.8\% số work không có năm và khoảng một phần ba không có
+DOI. Tính toàn vẹn tham chiếu được bảo đảm: không authorship nào trỏ tới author, institution hay
+work không có trong Silver. Bảng chiều chứa nhiều thực thể hơn số được bảng sự kiện tham chiếu,
+vì shard thực thể được chọn độc lập với works: bảng \Path{authors} của cohort 39 GB có 23.3 M
+author, trong đó 17.9 M xuất hiện trong authorship và 27.7\% có hồ sơ đầy đủ; các dòng còn lại
+là bản ghi rút gọn dựng từ tham chiếu nhúng. Khoảng 40\% authorship không có institution, nên
+phân tích theo institution và quốc gia chỉ phủ phần dữ liệu có affiliation.
 
-\paragraph{Distributions that shape the workload.} Citations are extremely skewed: three
-quarters of the works are never cited, while the most cited work has 109,519 citations.
-Collaboration is small on average, with a median of one or two authors per work, but the tail
-reaches 4,097 authors on one work and 178,958 works for one author identity
-(Section~\ref{sec:skew-profile} quantifies these keys). Two thirds of the authors in the
-39 GB cohort contribute a single work. The citation graph densifies faster than the cohort
-grows: from 20 to 39 GB the works double while the internal citation edges grow 3.8-fold,
-because an edge is kept only when both of its works are inside the cohort.
+\paragraph{Các phân bố định hình workload.} Trích dẫn cực kỳ lệch: ba phần tư số work chưa từng
+được trích dẫn, trong khi work được trích nhiều nhất có 109,519 trích dẫn. Hợp tác trung bình
+nhỏ, trung vị một hoặc hai author mỗi work, nhưng phần đuôi lên tới 4,097 author trên một work
+và 178,958 work cho một danh tính author (Mục~\ref{sec:skew-profile} định lượng các khoá này).
+Hai phần ba số author trong cohort 39 GB chỉ có một work. Đồ thị trích dẫn dày lên nhanh hơn
+tốc độ tăng của cohort: từ 20 lên 39 GB, số work tăng gấp đôi nhưng số citation edge bên trong
+tăng 3.8 lần, vì một cạnh chỉ được giữ khi cả hai work của nó nằm trong cohort.

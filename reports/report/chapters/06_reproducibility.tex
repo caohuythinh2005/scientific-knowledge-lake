@@ -1,86 +1,87 @@
-\chapter{Reproducibility and conclusions}
+\chapter{Tái lập và kết luận}
 
-\section{Reproduce the demonstration}
+\section{Tái lập kết quả}
 \begin{enumerate}
-  \item Select the project kubeconfig context, deploy the platform and select the locked dataset.
-    Use \Path{scripts/kubernetes/submit.py} for ingest, Silver and Gold jobs.
-  \item Run an experiment with its runner, for example
-    \Path{experiments/citation_join/run.sh <dataset_id>}, setting the Silver namespace, the
-    executor count, the shuffle partitions, \Path{REPS} and \Path{WARMUP_RUNS} in the environment.
-    The shared runner in \Path{experiments/lib/trials.sh} names each Kubernetes Job after its
-    series, round and variant, rotates the variant order and resumes a series after a
-    disconnect without repeating completed Jobs.
-  \item Collect \Path{metadata.json}, \Path{spark.json}, formatted plans, \Path{metrics.json}
-    and \Path{result.json} for every run. Use \Path{experiments/summarize.py} with the completed
-    run IDs and keep the aggregate checksums alongside the comparison. Runs recorded with status
-    \Path{failed}, such as an expected broadcast timeout, are reported separately.
-  \item Open the Superset dashboard for the Gold schema and change the publication-year filter.
-    Check the corresponding Trino result and capture the dashboard with its cohort context.
+  \item Chọn kubeconfig context của dự án, triển khai nền tảng và chọn dataset đã khoá. Dùng
+    \Path{scripts/kubernetes/submit.py} cho các job ingest, Silver và Gold.
+  \item Chạy một thí nghiệm bằng runner của nó, ví dụ
+    \Path{experiments/citation_join/run.sh <dataset_id>}, đặt Silver namespace, số executor, số
+    shuffle partition, \Path{REPS} và \Path{WARMUP_RUNS} qua biến môi trường. Runner dùng chung
+    trong \Path{experiments/lib/trials.sh} đặt tên mỗi Kubernetes Job theo chuỗi, vòng và biến
+    thể, xoay vòng thứ tự biến thể và tiếp tục một chuỗi sau khi mất kết nối mà không chạy lại
+    các Job đã xong. Lệnh chính xác cho từng thí nghiệm trong báo cáo nằm ở
+    \Path{docs/guides/run-experiments.md}.
+  \item Thu thập \Path{metadata.json}, \Path{spark.json}, các plan dạng formatted,
+    \Path{metrics.json} và \Path{result.json} của mỗi lần chạy. Dùng \Path{experiments/summarize.py}
+    với các run ID đã hoàn tất và giữ các checksum tổng hợp cùng với phép so sánh. Các lần chạy có
+    trạng thái \Path{failed}, như broadcast timeout dự kiến, được báo cáo riêng.
+  \item Mở dashboard Superset cho Gold schema và đổi bộ lọc năm xuất bản. Kiểm tra kết quả Trino
+    tương ứng và chụp dashboard kèm thông tin cohort.
 \end{enumerate}
 
-\section{Run cross-reference}
+\section{Đối chiếu các lần chạy}
 \begin{table}[H]
 \centering
-\caption{Run prefixes of the reported measurements}
+\caption{Tiền tố run của các số liệu được báo cáo}
 \begin{tabularx}{\linewidth}{@{}p{.22\linewidth}YYY@{}}
 \toprule
-Series & Nominal 5 GB & Nominal 20 GB & Main 39 GB \\
+Chuỗi & Danh nghĩa 5 GB & Danh nghĩa 20 GB & Chính 39 GB \\
 \midrule
-Join strategy & \Path{join5-12112127} & \Path{join20-12120442} & \Path{join39-12120442} \\\rowline
+Chiến lược join & \Path{join5-12112127} & \Path{join20-12120442} & \Path{join39-12120442} \\\rowline
 Citation join & \Path{cite5-12131123} & \Path{cite20-12131123}, \Path{cite20bc-12131123} & \Path{cite39-12131123}, \Path{cite39bc-12131123} \\\rowline
 Skew profile & \Path{prof5-12131123} & \Path{prof20-12131123} & \Path{prof39-12131123} \\\rowline
-Skew peers & \Path{peers5-12120442}, \Path{peers5-12111845} & \Path{peers20-12120442} & \Path{peers39b-12121212}, \Path{peersa-12130750}, \Path{peers39-12120442} \\\rowline
-Salting buckets & --- & \Path{sens20b4-12130750} to \Path{sens20b32-12130750} & --- \\\rowline
+Skew peer & \Path{peers5-12120442}, \Path{peers5-12111845} & \Path{peers20-12120442} & \Path{peers39b-12121212}, \Path{peersa-12130750}, \Path{peers39-12120442} \\\rowline
+Số salt bucket & --- & \Path{sens20b4-12130750} tới \Path{sens20b32-12130750} & --- \\\rowline
 Scale-out & \Path{scale5-12111845} & \Path{scale20-12120442} & \Path{scale39-12120442} \\\rowline
-Fault recovery & \Path{ft5-12130959} & --- & \Path{ft39-12130959} \\\rowline
-Shuffle partitions & --- & --- & \Path{psw39p8-12131836} to \Path{psw39p128-12131836} \\\rowline
+Khôi phục lỗi & \Path{ft5-12130959} & --- & \Path{ft39-12130959} \\\rowline
+Shuffle partition & --- & --- & \Path{psw39p8-12131836} tới \Path{psw39p128-12131836} \\\rowline
 Gold & \Path{gold-05gb-71c5d717-1} & \Path{gold-20gb-f52ca8fa-1} & \Path{gold-39gb-fc027033-1} \\\rowline
-Stretch suites & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-1213*} \\
+Bộ stretch & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-1213*} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The pilot series \Path{join-12110650}, \Path{join-12110720}, \Path{scale-12110900} and
-\Path{skew-12110900} ran on the 5 GB cohort before the runner settings were fixed (200 shuffle
-partitions, an earlier image and, for the join pilot, two executors); they returned the same
-checksum as the final runs but are not compared with them. Partitioning measured rounds use prefix \Path{part-12091958-r}. The incremental update runs use
-\Path{incr-20gb-merge}, \Path{incr-39gb-merge} and the matching \Path{-gold} runs. Each run
-identifies its own data snapshot and hardware settings in the evidence.
-The source code, experiment scripts and this report are available at
-\url{https://github.com/caohuythinh2005/scientific-knowledge-lake} (branch \texttt{main}).
-Run evidence is stored in the lakehouse bucket \Path{openalex-lakehouse} under
-\Path{evidence/<run-id>/} and mirrored locally in \Path{output/evidence/}; the stretch summaries
-are committed under \Path{experiments/stretch/results/}.
+Các chuỗi thử nghiệm ban đầu \Path{join-12110650}, \Path{join-12110720}, \Path{scale-12110900} và
+\Path{skew-12110900} chạy trên cohort 5 GB trước khi cấu hình runner được cố định (200 shuffle
+partition, image cũ hơn và, với join, hai executor); chúng cho cùng checksum với các lần chạy cuối
+nhưng không được đem ra so sánh. Các vòng đo của partitioning dùng tiền tố \Path{part-12091958-r}.
+Các lần cập nhật tăng dần dùng \Path{incr-20gb-merge}, \Path{incr-39gb-merge} và các run
+\Path{-gold} tương ứng. Mỗi lần chạy tự ghi snapshot dữ liệu và cấu hình phần cứng trong bằng
+chứng của nó. Mã nguồn, script thí nghiệm và báo cáo này có tại
+\url{https://github.com/caohuythinh2005/scientific-knowledge-lake} (nhánh \texttt{main}). Bằng
+chứng chạy được lưu trong bucket lakehouse \Path{openalex-lakehouse} dưới
+\Path{evidence/<run-id>/} và có bản sao cục bộ trong \Path{output/evidence/}; tóm tắt các bộ
+stretch và EDA được commit trong \Path{experiments/stretch/results/} và \Path{experiments/eda/}.
 
-\section{Conclusions}
-The lakehouse exposes publication, collaboration, open-access and citation analyses over
-reproducible OpenAlex cohorts. Pinned Iceberg snapshots and order-independent checksums make
-every systems comparison verifiable: a faster variant is accepted only when it returns the
-same result. The measurements support five conclusions.
+\section{Kết luận}
+Lakehouse cung cấp các phân tích về công bố, hợp tác, open access và trích dẫn trên các cohort
+OpenAlex tái lập được. Snapshot Iceberg được ghim và checksum không phụ thuộc thứ tự giúp mọi phép
+so sánh hệ thống kiểm chứng được: một biến thể nhanh hơn chỉ được chấp nhận khi trả về cùng kết
+quả. Các phép đo ủng hộ năm kết luận sau.
 \begin{itemize}
-  \item \textbf{Join strategy depends on the size of the smaller side.} Broadcasting the institution
-    side, 143,539 rows in about 4 MB of Parquet, saves 12\% at 39 GB by removing one shuffle of the large relation.
-    Broadcasting a works projection with millions of rows is 62\% slower at 5 GB and fails from
-    20 GB on, where a shuffled hash join is 8--11\% faster than sort-merge. Explicit
-    repartitioning duplicates the exchanges that sort-merge already performs.
-  \item \textbf{The platform scales with data.} Four executors run the 39 GB join 3.44 times
-    faster than one, and doubling data and executors together keeps the runtime constant. Small
-    cohorts scale poorly because fixed costs dominate.
-  \item \textbf{Scholarly data are heavily skewed.} The heaviest institution has about 100,000
-    times the median number of links, and the ratio grows with the cohort.
-  \item \textbf{Skew mitigation must be checked in the plan.} AQE did not split the skewed
-    partition while shuffle compression hid its size; without compression it split it and
-    saved 15\% at three times the shuffle volume. Salting with four to eight buckets saved
-    11--29\% across cohorts. Mitigations that add a detection pass or expensive expansion can
-    shorten the longest task and still lengthen the query.
-  \item \textbf{Executor loss costs time, not correctness.} Deleting an executor during the
-    shuffle added 100--119 s to a 66 s query, mostly detection delay and recomputation of lost
-    shuffle output, and all recovered results matched their baselines.
+  \item \textbf{Chiến lược join phụ thuộc kích thước phía nhỏ hơn.} Broadcast phía institution,
+    143,539 dòng trong khoảng 4 MB Parquet, tiết kiệm 12\% ở 39 GB nhờ bỏ một lần shuffle quan hệ
+    lớn. Broadcast một phép chiếu works có hàng triệu dòng chậm hơn 62\% ở 5 GB và thất bại từ
+    20 GB trở lên, nơi shuffled hash join nhanh hơn sort-merge 8--11\%. Repartition tường minh chỉ
+    lặp lại các exchange mà sort-merge vốn đã làm.
+  \item \textbf{Nền tảng scale tốt theo dữ liệu.} Bốn executor chạy join 39 GB nhanh gấp 3.44 lần
+    một executor, và tăng gấp đôi cả dữ liệu lẫn số executor giữ thời gian gần như không đổi.
+    Cohort nhỏ scale kém vì chi phí cố định chiếm ưu thế.
+  \item \textbf{Dữ liệu khoa học bị skew nặng.} Institution nặng nhất có số liên kết gấp khoảng
+    100,000 lần trung vị, và tỉ lệ này tăng theo cohort.
+  \item \textbf{Xử lý skew phải được kiểm chứng trong plan.} AQE không tách partition bị skew khi
+    nén shuffle che mất kích thước của nó; khi tắt nén, AQE tách được và tiết kiệm 15\% với cái
+    giá là lượng shuffle gấp ba. Salting với bốn đến tám bucket tiết kiệm 11--29\% trên các cohort.
+    Những cách xử lý cần thêm một lượt dò tìm hoặc phép mở rộng tốn kém có thể rút ngắn task dài
+    nhất nhưng vẫn làm truy vấn chậm hơn.
+  \item \textbf{Mất executor tốn thời gian chứ không làm sai kết quả.} Xoá một executor trong lúc
+    shuffle làm truy vấn 66 s chậm thêm 100--119 s, chủ yếu do độ trễ phát hiện và tính lại shuffle
+    output bị mất, và mọi kết quả sau khôi phục đều khớp baseline.
 \end{itemize}
 
-\section{Limits}
-The cluster is limited to 12 vCPU, so scale-out stops at four single-core executors. Cloud
-runtimes vary by about 7\% between days; comparisons are therefore made within one session and
-in rotated order. The peer workload is designed to expose skew and is not an analytical query
-in its own right. Fault recovery was measured for the loss of one executor only, without
-decommissioning or an external shuffle service.
+\section{Hạn chế}
+Cluster giới hạn ở 12 vCPU, nên scale-out dừng ở bốn executor một core. Thời gian chạy trên cloud
+dao động khoảng 7\% giữa các ngày; vì vậy các phép so sánh được làm trong cùng một phiên và theo
+thứ tự xoay vòng. Workload peer được thiết kế để làm lộ skew, không phải là một truy vấn phân tích
+thực sự. Thí nghiệm partitioning chỉ chạy trên cohort 5 GB. Khôi phục lỗi chỉ được đo với việc mất
+một executor, chưa thử decommission hay external shuffle service.

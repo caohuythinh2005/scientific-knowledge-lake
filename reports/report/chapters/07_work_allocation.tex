@@ -1,25 +1,25 @@
-\chapter{Work allocation}
+\chapter{Phân công công việc}
 
 \begin{table}[H]
 \centering
-\caption{Responsibilities of the team members}
+\caption{Trách nhiệm của các thành viên}
 \label{tab:work}
 \begin{tabularx}{\linewidth}{@{}L{.8}L{.4}L{1.8}@{}}
 \toprule
-Member & Student ID & Main responsibilities \\
+Thành viên & MSSV & Trách nhiệm chính \\
 \midrule
-Cao Huy Thịnh & 20230069 & Cloud platform and data pipeline: GKE provisioning and IAM access
-scripts; Kubernetes manifests for MinIO, PostgreSQL, Iceberg REST, Trino and Superset; OpenAlex
-ingestion, Bronze-to-Silver ETL and Gold SQL; cohort runners; Superset dashboard; stretch suites
-(PageRank, GraphFrames, HyperLogLog++, Bloom filter, partition evolution); executor-loss
-injector \\\rowline
-Nguyễn Đình Tuấn Minh & 20230048 & Spark experiments: join strategy and citation join, skew
-profile and mitigation (AQE, salting, hot keys), salting sensitivity, scale-out, shuffle
-partition count and fault-recovery measurements on the 39 GB cohort; shared experiment
-runner; Silver exploratory analysis; results chapters of the report \\\rowline
-Vũ Đức Tâm & 20230064 & Data model and layout: 5 GB cohort automation, Silver and Gold
-integrity validator, partitioning experiment (year against year plus buckets), incremental
-Silver updates with Iceberg \texttt{MERGE} \\
+Cao Huy Thịnh & 20230069 & Nền tảng cloud và data pipeline: script khởi tạo GKE và cấp quyền
+IAM; Kubernetes manifest cho MinIO, PostgreSQL, Iceberg REST, Trino và Superset; OpenAlex
+ingestion, Bronze-to-Silver ETL và Gold SQL; runner cho các cohort; dashboard Superset; các bộ
+stretch (PageRank, GraphFrames, HyperLogLog++, Bloom filter, partition evolution); công cụ tiêm
+lỗi mất executor \\\rowline
+Nguyễn Đình Tuấn Minh & 20230048 & Thí nghiệm Spark: chiến lược join và citation join, skew
+profile và xử lý skew (AQE, salting, hot key), độ nhạy salting, scale-out, số shuffle partition
+và đo khôi phục lỗi trên cohort 39 GB; runner thí nghiệm dùng chung; phân tích khám phá Silver;
+các chương kết quả của báo cáo \\\rowline
+Vũ Đức Tâm & 20230064 & Mô hình dữ liệu và layout: tự động hoá cohort 5 GB, bộ kiểm tra toàn vẹn
+Silver và Gold, thí nghiệm partitioning (theo năm so với năm cộng bucket), cập nhật Silver tăng
+dần bằng Iceberg \texttt{MERGE} \\
 \bottomrule
 \end{tabularx}
 \end{table}

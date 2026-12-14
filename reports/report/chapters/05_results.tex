@@ -1,38 +1,37 @@
-\chapter{Results and evidence}
+\chapter{Kết quả và bằng chứng}
 
-\section{Cloud execution and dashboard}
-Every timed run below completed on the GKE cluster described in Chapter~2 between December 11
-and 13, 2026. Each run directory under \Path{output/evidence/} holds the run metadata with
-its snapshot IDs, the Spark configuration, the initial and final physical plans, per-stage
-metrics from the Spark event log and the result with its checksum. Within each cohort, all
-variants of a series returned the same output row count, joined row count and checksum.
+\section{Chạy trên cloud và dashboard}
+Mọi lần chạy có đo thời gian dưới đây đều hoàn tất trên cluster GKE mô tả ở Chương~2, trong
+khoảng 11--13/12/2026. Mỗi thư mục run trong \Path{output/evidence/} chứa metadata của lần chạy
+với các snapshot ID, cấu hình Spark, physical plan ban đầu và cuối cùng, metric theo stage lấy từ
+Spark event log và kết quả kèm checksum. Trong mỗi cohort, mọi biến thể của một chuỗi đều trả về
+cùng số dòng đầu ra, cùng số dòng sau join và cùng checksum.
 
-The cloud Superset dashboard exposes ten charts backed by one cohort's Gold schema and Silver
-namespace; \Path{scripts/kubernetes/superset.sh} switches the served cohort. On the nominal
-5 GB cohort (\Path{gold_05gb}), a Trino query counted 2,361,088 works with known publication
-year. The screenshot below was taken on December 14, 2026, while the dashboard served the
-39 GB cohort: its citation distribution sums to about 22 million works, which matches the
-22,707,645 works in \Path{silver_39gb}.
+Dashboard Superset trên cloud có mười biểu đồ, đọc từ Gold schema và Silver namespace của một
+cohort; \Path{scripts/kubernetes/superset.sh} chuyển cohort đang được phục vụ. Trên cohort danh
+nghĩa 5 GB (\Path{gold_05gb}), một truy vấn Trino đếm được 2,361,088 work có năm xuất bản. Ảnh
+chụp dưới đây được lấy ngày 14/12/2026, khi dashboard đang phục vụ cohort 39 GB: phân bố trích
+dẫn của nó cộng lại khoảng 22 triệu work, khớp với 22,707,645 work trong \Path{silver_39gb}.
 
 \begin{figure}[H]
-\centering\EvidenceImage{cloud-dashboard.png}{24mm}{82mm}{Cloud Superset screenshot on the OpenAlex 5 GB Gold schema}
-\caption{Superset dashboard on GKE serving the 39 GB cohort (upper part of the page).}
+\centering\EvidenceImage{cloud-dashboard.png}{24mm}{82mm}{Ảnh chụp Superset trên cloud, cohort 39 GB}
+\caption{Dashboard Superset trên GKE phục vụ cohort 39 GB (phần trên của trang).}
 \end{figure}
 
 \begin{figure}[H]
-\centering\EvidenceImage{cloud-benchmarks.png}{25mm}{92mm}{Benchmark chart with median runtime and shuffle measurements}
-\caption{Median runtimes on GKE. (a) and (b) compare join strategies, (c) shows scale-out by
-cohort and (d) the skew mitigations. Grey bars are baselines.}
+\centering\EvidenceImage{cloud-benchmarks.png}{25mm}{92mm}{Biểu đồ benchmark với thời gian trung vị và số liệu shuffle}
+\caption{Thời gian trung vị trên GKE. (a) và (b) so sánh các chiến lược join, (c) là scale-out
+theo cohort và (d) là các cách xử lý skew. Cột xám là baseline.}
 \label{fig:benchmarks}
 \end{figure}
 
-\section{Join strategy}
+\section{Chiến lược join}
 \begin{table}[H]
 \centering
-\caption{Representative institution join, four executors, median of three rounds}
+\caption{Institution join đại diện, bốn executor, trung vị của ba vòng}
 \begin{tabularx}{\linewidth}{@{}lRRRR@{}}
 \toprule
-Cohort & Sort-merge & Repartition & Broadcast & Broadcast change \\
+Cohort & Sort-merge & Repartition & Broadcast & Thay đổi khi broadcast \\
 \midrule
 5 GB & 10.4 s & 10.7 s & 10.0 s & $-4\%$ \\
 20 GB & 23.1 s & 21.1 s & 21.2 s & $-8\%$ \\
@@ -41,14 +40,14 @@ Cohort & Sort-merge & Repartition & Broadcast & Broadcast change \\
 \end{tabularx}
 \end{table}
 
-Broadcasting the institution projection removes the exchange of the attributed relation at
-the second join. On the 39 GB cohort, shuffle reads in the timed job fall from 1.16 GB to
-0.97 GB and executor CPU time from 114 s to 98 s, while the peak task execution memory rises
-only from 192 MB to 216 MB and no stage spills to disk. The benefit grows with the cohort
-because the institution side stays small while the avoided shuffle grows. The repartition
-variant produces the same exchanges, shuffle volume and CPU time as sort-merge at 39 GB:
-sort-merge already hash-partitions both inputs by the join key, so the explicit repartition
-adds no information. The plans below are excerpts of \Path{final.plan.txt} from the 39 GB runs.
+Broadcast bảng institution đã chiếu cột loại bỏ exchange của quan hệ attributed ở join thứ hai.
+Trên cohort 39 GB, shuffle read của job được đo giảm từ 1.16 GB xuống 0.97 GB và executor CPU
+time từ 114 s xuống 98 s, trong khi bộ nhớ thực thi đỉnh của task chỉ tăng từ 192 MB lên 216 MB
+và không stage nào spill ra đĩa. Lợi ích tăng theo cohort vì phía institution giữ nhỏ trong khi
+lượng shuffle tránh được lớn dần. Biến thể repartition cho đúng các exchange, lượng shuffle và
+CPU time như sort-merge ở 39 GB: sort-merge vốn đã hash-partition cả hai đầu vào theo khoá join,
+nên repartition tường minh không thêm thông tin gì. Các plan dưới đây là trích đoạn
+\Path{final.plan.txt} của các lần chạy 39 GB.
 
 {\footnotesize
 \begin{verbatim}
@@ -74,30 +73,29 @@ broadcast (join39-12120442-r1-broadcast)
    +- BroadcastExchange (19)               institutions sent to all executors
 \end{verbatim}}
 
-\section{Joining two large relations}
+\section{Join hai quan hệ lớn}
 \begin{table}[H]
 \centering
-\caption{Citation join (citation edges joined twice to Works), four executors}
+\caption{Citation join (citation edge join hai lần với Works), bốn executor}
 \begin{tabularx}{\linewidth}{@{}lN{.6}N{.7}L{1.7}@{}}
 \toprule
 Cohort & Sort-merge & Shuffled hash & Broadcast \\
 \midrule
-5 GB & 11.3 s & 11.6 s & 18.3 s, executor heap peak 1,755 MB against 639 MB \\
-20 GB & 23.1 s & 20.5 s ($-11\%$) & failed in both rounds after 435--462 s \\
-39 GB & 37.1 s & 34.0 s ($-8\%$) & failed after 392 s \\
+5 GB & 11.3 s & 11.6 s & 18.3 s, executor heap đỉnh 1,755 MB so với 639 MB \\
+20 GB & 23.1 s & 20.5 s ($-11\%$) & thất bại ở cả hai vòng sau 435--462 s \\
+39 GB & 37.1 s & 34.0 s ($-8\%$) & thất bại sau 392 s \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The 5 GB values are medians of three rounds and the 20 GB values of two. In contrast to the
-institution join, both sides here are large. At 5 GB the broadcast still completes, but it is
-62\% slower and the largest per-task execution memory grows from about 0.1 GB to 0.8 GB. From
-20 GB on, Spark reports \texttt{Could not execute broadcast in 300 secs}: the driver must
-collect and redistribute millions of rows before the join can start. Broadcast is therefore
-valid only when one side is small, as in the institution join. The shuffled hash join hashes
-the build side of each partition instead of sorting both sides; at 39 GB it needs 93 s of
-executor CPU time against 111 s for sort-merge. The final plans contain only the hinted
-operator, which the integration test also checks.
+Giá trị 5 GB là trung vị của ba vòng, giá trị 20 GB là trung vị của hai vòng. Khác với
+institution join, ở đây cả hai phía đều lớn. Ở 5 GB broadcast vẫn chạy xong nhưng chậm hơn
+62\%, và bộ nhớ thực thi lớn nhất của một task tăng từ khoảng 0.1 GB lên 0.8 GB. Từ 20 GB trở
+lên, Spark báo \texttt{Could not execute broadcast in 300 secs}: driver phải thu về và phân phối
+lại hàng triệu dòng trước khi join có thể bắt đầu. Vì vậy broadcast chỉ hợp lệ khi một phía nhỏ,
+như trong institution join. Shuffled hash join băm phía build của mỗi partition thay vì sort cả
+hai phía; ở 39 GB nó cần 93 s executor CPU time so với 111 s của sort-merge. Các plan cuối chỉ
+chứa đúng operator được hint, điều mà integration test cũng kiểm tra.
 
 {\footnotesize
 \begin{verbatim}
@@ -113,34 +111,34 @@ shuffled hash (cite39-12131123-r1-shuffle-hash)
 \section{Skew profile}\label{sec:skew-profile}
 \begin{table}[H]
 \centering
-\caption{Rows per key in the 39 GB cohort}
+\caption{Số dòng mỗi khoá trong cohort 39 GB}
 \begin{tabularx}{\linewidth}{@{}L{1.5}N{.8}N{.6}N{.9}N{1.2}@{}}
 \toprule
-Key (rows counted) & Distinct keys & Median & Maximum & Heaviest key \\
+Khoá (đếm gì) & Số khoá phân biệt & Trung vị & Lớn nhất & Khoá nặng nhất \\
 \midrule
-Author (works) & 17.9 M & 1 & 178,958 & \Path{A5066405480} \\
-Institution (work links) & 91,495 & 9 & 924,560 & \Path{I4210108322} \\
-Topic (work assignments) & 4,430 & 8,600 & 1,989,836 & \Path{T10346} \\
-Publication year (works) & 457 & 104 & 2,086,474 & 2025 \\
-Work (authors) & --- & 2 & 4,097 & \Path{W3202989501} \\
-Cited work (citations received) & 2.48 M & 2 & 60,366 & \Path{W1978608505} \\
+Author (số work) & 17.9 M & 1 & 178,958 & \Path{A5066405480} \\
+Institution (liên kết work) & 91,495 & 9 & 924,560 & \Path{I4210108322} \\
+Topic (lần gán work) & 4,430 & 8,600 & 1,989,836 & \Path{T10346} \\
+Năm xuất bản (số work) & 457 & 104 & 2,086,474 & 2025 \\
+Work (số author) & --- & 2 & 4,097 & \Path{W3202989501} \\
+Work được trích (số trích dẫn nhận) & 2.48 M & 2 & 60,366 & \Path{W1978608505} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-All six keys have a long tail. The institution key is the most harmful for a join on that key:
-its heaviest institution holds about 100,000 times the median number of links. The
-maximum-to-median ratio for institutions rises with the cohort, from about 36,000 at 5 GB to
-91,000 at 20 GB and 103,000 at 39 GB, and the heaviest keys are the same in all three cohorts.
-The heaviest author with 178,958 works is likely a placeholder identity rather than one person.
+Cả sáu khoá đều có đuôi dài. Khoá institution gây hại nhiều nhất cho một join theo khoá đó:
+institution nặng nhất có số liên kết gấp khoảng 100,000 lần trung vị. Tỉ lệ lớn nhất trên trung
+vị của institution tăng theo cohort, từ khoảng 36,000 ở 5 GB lên 91,000 ở 20 GB và 103,000 ở
+39 GB, và các khoá nặng nhất giống nhau ở cả ba cohort. Author nặng nhất với 178,958 work nhiều
+khả năng là một danh tính giữ chỗ chứ không phải một người.
 
-\section{Skew mitigation}
+\section{Xử lý skew}
 \begin{table}[H]
 \centering
-\caption{Peer join on the institution key, four executors, median of three rounds}
+\caption{Peer join theo khoá institution, bốn executor, trung vị của ba vòng}
 \begin{tabularx}{\linewidth}{@{}L{1.6}N{.8}N{.8}N{.9}N{.9}@{}}
 \toprule
-Cohort (run) & Sort-merge & AQE & Salted, 16 buckets & Salting change \\
+Cohort (run) & Sort-merge & AQE & Salted, 16 bucket & Thay đổi khi salting \\
 \midrule
 5 GB (\Path{peers5-12120442}) & 29.9 s & 29.3 s & 21.1 s & $-29\%$ \\
 20 GB (\Path{peers20-12120442}) & 39.8 s & 41.1 s & 31.6 s & $-21\%$ \\
@@ -149,67 +147,65 @@ Cohort (run) & Sort-merge & AQE & Salted, 16 buckets & Salting change \\
 \end{tabularx}
 \end{table}
 
-In the baseline one reducer receives the heaviest institution. At 39 GB its task runs for
-21.0 s while the median task of the same stage takes 0.53 s. Salting spreads that institution
-over 16 keys and reduces the longest task to 5.1 s. AQE, although enabled with a 200 KB
-threshold, left every plan unchanged: the final plans contain no skew split, and the runtimes
-equal the baseline. AQE compares partition sizes in bytes written by the map tasks, and the
-rows of one institution compress well, so the heavy partition did not look large.
+Ở baseline, một reducer nhận institution nặng nhất. Ở 39 GB task đó chạy 21.0 s trong khi task
+trung vị của cùng stage chỉ mất 0.53 s. Salting rải institution đó ra 16 khoá và giảm task dài
+nhất xuống 5.1 s. AQE, dù được bật với ngưỡng 200 KB, không thay đổi plan nào: plan cuối không có
+skew split và thời gian bằng baseline. AQE so sánh kích thước partition theo số byte mà các map
+task đã ghi, và các dòng của một institution nén rất tốt, nên partition nặng trông không lớn.
 
-How much salting gains depends on how dominant the straggler is. An earlier 39 GB series kept
-only one peer work in 4,096 instead of 2,024 on the same snapshots
-(Table~\ref{tab:peer-density}): the heaviest reducer then ran for 10.2 s of a 49.7 s query,
-and salting, although it cut that task to 2.6 s, saved only 2\%. With the denser sample the
-straggler doubles to 21.0 s and salting saves 11\%. On the 5 GB cohort, a repeat of the series
-one day earlier (\Path{peers5-12111845}) gave 32.3 s for sort-merge and 23.8 s with salting
-($-26\%$), in line with the $-29\%$ above.
+Lợi ích của salting phụ thuộc vào mức độ straggler chi phối. Một chuỗi 39 GB trước đó chỉ giữ một
+peer trên 4,096 work thay vì 2,024, trên cùng snapshot (Bảng~\ref{tab:peer-density}): reducer
+nặng nhất khi đó chạy 10.2 s trong truy vấn 49.7 s, và salting, dù cắt task đó xuống 2.6 s, chỉ
+tiết kiệm 2\%. Với mẫu dày hơn, straggler tăng gấp đôi lên 21.0 s và salting tiết kiệm 11\%.
+Trên cohort 5 GB, một lần lặp lại chuỗi này một ngày trước đó (\Path{peers5-12111845}) cho 32.3 s
+với sort-merge và 23.8 s với salting ($-26\%$), phù hợp với mức $-29\%$ ở trên.
 
 \begin{table}[H]
 \centering
-\caption{Peer join on the 39 GB cohort with two peer sampling rates, median of three rounds}
+\caption{Peer join trên cohort 39 GB với hai tỉ lệ lấy mẫu peer, trung vị của ba vòng}
 \label{tab:peer-density}
 \begin{tabularx}{\linewidth}{@{}L{1.5}N{.8}N{.7}N{.7}N{.6}N{.7}@{}}
 \toprule
-Peer sample (run) & Sort-merge & AQE & Salted & Change & Longest task \\
+Mẫu peer (run) & Sort-merge & AQE & Salted & Thay đổi & Task dài nhất \\
 \midrule
-1 in 4,096 (\Path{peers39-12120442}) & 49.7 s & 50.4 s & 48.5 s & $-2\%$ & 10.2 to 2.6 s \\\rowline
-1 in 2,024 (\Path{peers39b-12121212}) & 65.1 s & 64.7 s & 58.0 s & $-11\%$ & 21.0 to 5.1 s \\
+1 trên 4,096 (\Path{peers39-12120442}) & 49.7 s & 50.4 s & 48.5 s & $-2\%$ & 10.2 xuống 2.6 s \\\rowline
+1 trên 2,024 (\Path{peers39b-12121212}) & 65.1 s & 64.7 s & 58.0 s & $-11\%$ & 21.0 xuống 5.1 s \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{All skew variants on the 39 GB cohort in one session (runs \texttt{peersa-12130750})}
+\caption{Mọi biến thể skew trên cohort 39 GB trong cùng một phiên (run \texttt{peersa-12130750})}
 \begin{tabularx}{\linewidth}{@{}L{1.3}N{.75}N{.8}N{.8}N{.85}L{1.5}@{}}
 \toprule
-Variant & Runtime & Longest task & Median task & Shuffle write & Note \\
+Biến thể & Thời gian & Task dài nhất & Task trung vị & Shuffle write & Ghi chú \\
 \midrule
-Sort-merge & 60.6 s & 20.2 s & 0.53 s & 1.20 GB & 32 tasks \\\rowline
-AQE, uncompressed shuffle & 51.4 s & 8.3 s & 0.55 s & 3.83 GB & split into 34 tasks \\\rowline
-Salted hot keys & 64.5 s & 5.0 s & 0.71 s & 1.57 GB & join stage 20.7 to 10.3 s \\\rowline
-Broadcast hot keys & 79.2 s & 3.0 s & 2.03 s & 1.56 GB & CPU 264 s against 156 s \\
+Sort-merge & 60.6 s & 20.2 s & 0.53 s & 1.20 GB & 32 task \\\rowline
+AQE, shuffle không nén & 51.4 s & 8.3 s & 0.55 s & 3.83 GB & tách thành 34 task \\\rowline
+Salting hot key & 64.5 s & 5.0 s & 0.71 s & 1.57 GB & stage join 20.7 xuống 10.3 s \\\rowline
+Broadcast hot key & 79.2 s & 3.0 s & 2.03 s & 1.56 GB & CPU 264 s so với 156 s \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-With shuffle compression disabled, AQE detects the skew: the final plan reads
-\texttt{SortMergeJoin(skew=true)} over \texttt{AQEShuffleRead} nodes marked \texttt{skewed}, the
-stage runs 34 tasks instead of 32 and the runtime falls by 15\%. The cost is 3.2 times the
-shuffle write. Salting only the hot institutions halves the join stage, but detecting them
-inside the timed query rereads the link table and adds about 13 s, so the total is 6\% slower.
-Broadcasting the peers of hot institutions shortens the longest task the most, but exploding
-the peer lists costs 1.7 times the CPU time, so the query is 31\% slower. A mitigation must
-save more work on the straggler than it adds elsewhere.
+Khi tắt nén shuffle, AQE phát hiện được skew: plan cuối có \texttt{SortMergeJoin(skew=true)} trên
+các node \texttt{AQEShuffleRead} được đánh dấu \texttt{skewed}, stage chạy 34 task thay vì 32 và
+thời gian giảm 15\%. Cái giá là shuffle write gấp 3.2 lần. Chỉ salting các institution nóng giúp
+stage join nhanh gấp đôi, nhưng việc tìm chúng ngay trong truy vấn được đo phải đọc lại bảng liên
+kết và tốn thêm khoảng 13 s, nên tổng thể chậm hơn 6\%. Broadcast peer của các institution nóng
+rút ngắn task dài nhất nhiều nhất, nhưng việc explode danh sách peer tốn CPU time gấp 1.7 lần,
+nên truy vấn chậm hơn 31\%. Một cách xử lý phải tiết kiệm trên straggler nhiều hơn phần nó thêm
+vào ở chỗ khác.
 
 \begin{table}[H]
 \centering
-\caption{Salting sensitivity on the 20 GB cohort, median of two rounds}
+\caption{Độ nhạy của salting trên cohort 20 GB, trung vị của hai vòng}
 \begin{tabularx}{\linewidth}{@{}L{1.3}N{.9}N{.9}N{.9}@{}}
 \toprule
-Salt buckets & Salted & Salted hot keys & Longest task (salted) \\
+Số salt bucket & Salted & Salting hot key & Task dài nhất (salted) \\
 \midrule
-none (sort-merge) & 39.8 s & --- & 15.1 s \\
+không (sort-merge) & 39.8 s & --- & 15.1 s \\
 4 & 32.5 s & 41.7 s & 4.3 s \\
 8 & 32.9 s & 39.5 s & 4.4 s \\
 16 & 32.5 s & 39.6 s & 3.4 s \\
@@ -218,17 +214,17 @@ none (sort-merge) & 39.8 s & --- & 15.1 s \\
 \end{tabularx}
 \end{table}
 
-Four buckets already capture the full 18\% gain. More buckets keep shortening the longest task,
-but the runtime stays flat because the skewed reducer is no longer the critical path, while the
-replicated peer side grows linearly with the bucket count.
+Bốn bucket đã đạt trọn mức lợi 18\%. Thêm bucket vẫn rút ngắn task dài nhất, nhưng thời gian
+không đổi vì reducer bị lệch không còn nằm trên đường găng (critical path), trong khi phía peer
+được nhân bản tăng tuyến tính theo số bucket.
 
 \section{Scale-out}
 \begin{table}[H]
 \centering
-\caption{Sort-merge institution join by executor count, median of three rounds}
+\caption{Sort-merge institution join theo số executor, trung vị của ba vòng}
 \begin{tabularx}{\linewidth}{@{}lRRRRR@{}}
 \toprule
-Cohort & 1 executor & 2 executors & 4 executors & $S_4$ & $E_4$ \\
+Cohort & 1 executor & 2 executor & 4 executor & $S_4$ & $E_4$ \\
 \midrule
 5 GB & 21.4 s & 15.2 s & 11.6 s & 1.84 & 46\% \\
 20 GB & 66.2 s & 35.4 s & 21.4 s & 3.09 & 77\% \\
@@ -237,21 +233,21 @@ Cohort & 1 executor & 2 executors & 4 executors & $S_4$ & $E_4$ \\
 \end{tabularx}
 \end{table}
 
-Strong scaling improves with data volume. On the 5 GB cohort, fixed costs such as planning,
-metadata reads and task scheduling form a large share of the runtime, and four executors give
-a speed-up of only 1.84. On the 39 GB cohort, two executors reach 97\% efficiency and four
-reach 86\%. For weak scaling, the 20 GB cohort on two executors and the 39 GB cohort on four
-executors process a similar input per executor and take 35.4 s and 35.8 s. The scale-out
-series stops at four executors because the project quota allows 12 vCPU in total.
+Strong scaling tốt dần theo lượng dữ liệu. Trên cohort 5 GB, các chi phí cố định như lập plan,
+đọc metadata và lập lịch task chiếm phần lớn thời gian, và bốn executor chỉ cho speed-up 1.84.
+Trên cohort 39 GB, hai executor đạt hiệu suất 97\% và bốn executor đạt 86\%. Về weak scaling,
+cohort 20 GB với hai executor và cohort 39 GB với bốn executor xử lý lượng đầu vào mỗi executor
+tương đương và mất 35.4 s và 35.8 s. Chuỗi scale-out dừng ở bốn executor vì quota của dự án chỉ
+cho tổng cộng 12 vCPU.
 
-\section{Shuffle partition count}
+\section{Số shuffle partition}
 \begin{table}[H]
 \centering
-\caption{Sort-merge institution join on 39 GB with four executors by shuffle partition count,
-median of three rounds (runs \texttt{psw39p8-12131836} to \texttt{psw39p128-12131836})}
+\caption{Sort-merge institution join trên 39 GB với bốn executor theo số shuffle partition,
+trung vị của ba vòng (run \texttt{psw39p8-12131836} tới \texttt{psw39p128-12131836})}
 \begin{tabularx}{\linewidth}{@{}lRRRR@{}}
 \toprule
-Partitions & Runtime & Task attempts & Peak task memory & Shuffle write \\
+Partition & Thời gian & Task attempt & Bộ nhớ đỉnh mỗi task & Shuffle write \\
 \midrule
 8 & 36.7 s & 114 & 480 MB & 1.12 GB \\
 16 & 35.6 s & 174 & 256 MB & 1.14 GB \\
@@ -262,210 +258,195 @@ Partitions & Runtime & Task attempts & Peak task memory & Shuffle write \\
 \end{tabularx}
 \end{table}
 
-From 8 to 32 partitions the runtime stays within 3\%, while the largest task's execution
-memory falls from 480 MB to 192 MB; no configuration spills. Beyond 32 partitions the tasks
-become too short to amortize their scheduling and the per-partition shuffle blocks, so the
-runtime rises by 10\% at 128 partitions and the number of task attempts grows sixfold. The
-chosen 32 partitions sit at the end of the flat region: about eight tasks per core, with
-memory headroom for larger cohorts and enough tasks for the skew experiments to show a
-straggler. All five settings returned the same checksum.
+Từ 8 tới 32 partition, thời gian dao động trong khoảng 3\%, trong khi bộ nhớ thực thi của task
+lớn nhất giảm từ 480 MB xuống 192 MB; không cấu hình nào bị spill. Trên 32 partition, task trở
+nên quá ngắn để bù chi phí lập lịch và các shuffle block của từng partition, nên thời gian tăng
+10\% ở 128 partition và số task attempt tăng gấp sáu. Giá trị 32 được chọn nằm ở cuối vùng
+phẳng: khoảng tám task mỗi core, còn dư bộ nhớ cho cohort lớn hơn và đủ task để các thí nghiệm
+skew thấy được straggler. Cả năm cấu hình trả về cùng checksum.
 
 \section{Partitioning}
-The partitioning series rewrites the 5 GB works table in each layout and then runs the
-institution join restricted to publication year 2023 with two executors and 200 shuffle
-partitions, followed by a Trino aggregate on the same year.
+Chuỗi partitioning ghi lại bảng works của cohort 5 GB theo từng layout, rồi chạy institution
+join giới hạn ở năm xuất bản 2023 với hai executor và 200 shuffle partition, sau đó chạy một
+truy vấn aggregate Trino trên cùng năm. Thí nghiệm này được chạy ngày 09/12/2026, trước khi
+cohort 20 GB và 39 GB được dựng; thí nghiệm partition evolution ở Mục~\ref{sec:stretch} bổ sung
+số liệu file cho cùng hai layout trên cả ba cohort.
 
 \begin{table}[H]
 \centering
-\caption{Works table layouts on the 5 GB cohort, median of three rounds}
+\caption{Các layout của bảng works trên cohort 5 GB, trung vị của ba vòng}
 \begin{tabularx}{\linewidth}{@{}L{1.6}N{.8}N{.8}N{.8}@{}}
 \toprule
-Metric & Year & Year + 32 buckets & Change \\
+Chỉ số & Theo năm & Năm + 32 bucket & Thay đổi \\
 \midrule
-Data files (all below 32 MB) & 346 & 6,603 & 19 times as many \\\rowline
-Table size & 135.8 MB & 177.3 MB & $+31\%$ \\\rowline
-Files read for 2023 & 1 & 32 & \\\rowline
-Bytes read for 2023 & 4.6 MB & 5.2 MB & \\\rowline
-Files pruned & 99.71\% & 99.52\% & \\\rowline
-Spark join on 2023 & 37.8 s & 37.6 s & no measurable change \\\rowline
+Data file (đều dưới 32 MB) & 346 & 6,603 & gấp 19 lần \\\rowline
+Kích thước bảng & 135.8 MB & 177.3 MB & $+31\%$ \\\rowline
+File đọc cho năm 2023 & 1 & 32 & \\\rowline
+Byte đọc cho năm 2023 & 4.6 MB & 5.2 MB & \\\rowline
+Tỉ lệ file được prune & 99.71\% & 99.52\% & \\\rowline
+Spark join năm 2023 & 37.8 s & 37.6 s & không khác biệt đo được \\\rowline
 Shuffle write & 96.8 MB & 97.1 MB & \\\rowline
-Trino aggregate on 2023 & 0.19 s & 0.32 s & $+68\%$ \\
+Trino aggregate năm 2023 & 0.19 s & 0.32 s & $+68\%$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Year partitioning already prunes all but one file for a single-year query, so the extra
-work-ID buckets cannot prune more. They split each year into 32 files, which raises the
-file count 19-fold and the table size by 31\% through per-file overhead. The Spark join reads
-the same rows, shuffles the same volume and returns the same checksum in both layouts, and both
-final plans contain the same seven exchanges: the buckets do not turn the join into a
-storage-partitioned join. Trino has to open 32 small files instead of one, so the point aggregate takes longer.
-At this scale, year partitioning alone is the better layout; buckets would pay off only for
-queries that filter or join on the bucketed work ID.
+Partition theo năm đã prune tất cả trừ một file cho truy vấn một năm, nên bucket theo work ID
+không prune thêm được gì. Bucket chia mỗi năm thành 32 file, làm số file tăng 19 lần và kích
+thước bảng tăng 31\% do chi phí riêng của mỗi file. Spark join đọc cùng số dòng, shuffle cùng
+lượng dữ liệu và trả về cùng checksum ở cả hai layout, và cả hai plan cuối có đúng bảy exchange
+như nhau: bucket không biến join thành storage-partitioned join. Trino phải mở 32 file nhỏ thay vì
+một, nên truy vấn aggregate chậm hơn. Ở quy mô này, chỉ partition theo năm là layout tốt hơn;
+bucket chỉ có lợi cho truy vấn lọc hoặc join theo chính work ID đã bucket.
 
-\section{Fault recovery}
+\section{Khôi phục khi mất executor}
 \begin{table}[H]
 \centering
-\caption{Executor loss during the 39 GB join, two executors, paired runs}
+\caption{Mất executor trong lúc join 39 GB, hai executor, các lần chạy ghép cặp}
 \begin{tabularx}{\linewidth}{@{}L{.8}N{.8}N{.8}N{.8}N{.8}L{2.0}@{}}
 \toprule
-Pair & Baseline & With loss & Overhead & Detection & Recovery work \\
+Cặp & Baseline & Có lỗi & Chậm thêm & Phát hiện & Công việc khôi phục \\
 \midrule
-5 GB smoke & 16.1 s & 85.2 s & +69 s & 25.4 s & output matches \\
-39 GB, 1 & 66.6 s & 169.9 s & +103 s & 29.2 s & 7 failed tasks, 2 stage retries \\
-39 GB, 2 & 66.1 s & 165.9 s & +100 s & 1.2 s & 8 failed tasks, 2 stage retries \\
-39 GB, 3 & 66.1 s & 185.3 s & +119 s & 24.6 s & 6 failed tasks, 3 stage retries \\
+5 GB smoke & 16.1 s & 85.2 s & +69 s & 25.4 s & kết quả khớp \\
+39 GB, 1 & 66.6 s & 169.9 s & +103 s & 29.2 s & 7 task lỗi, 2 stage retry \\
+39 GB, 2 & 66.1 s & 165.9 s & +100 s & 1.2 s & 8 task lỗi, 2 stage retry \\
+39 GB, 3 & 66.1 s & 185.3 s & +119 s & 24.6 s & 6 task lỗi, 3 stage retry \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-In every pair the recovered run returned the baseline checksum (\texttt{673591556890504411504}
-at 39 GB, equal to the join-strategy runs), so the loss affects time but not the result. The
-removal reason in the event log is that the executor was not found in the cluster at polling
-time, and Spark requested one replacement executor in each run. The overhead combines three
-parts: up to 30 s until the loss is detected, which matches the default
-\Path{spark.kubernetes.executor.missingPodDetectDelta} of 30 s; the start of the replacement
-pod; and recomputation of the lost map output, recovered from lineage through stage retries.
-The 2-executor baseline also agrees with the scale-out run at the same size (63.7 s) within 5\%.
-Decommissioning executors, a shorter detection interval or an external shuffle service could
-reduce the recovery cost; these options were not measured.
+Ở mọi cặp, lần chạy đã khôi phục trả về đúng checksum của baseline (\texttt{673591556890504411504}
+ở 39 GB, bằng với các lần chạy chiến lược join), nên việc mất executor ảnh hưởng tới thời gian chứ
+không ảnh hưởng kết quả. Lý do loại bỏ trong event log là executor không còn trong cluster tại
+thời điểm kiểm tra, và Spark yêu cầu một executor thay thế ở mỗi lần chạy. Phần chậm thêm gồm ba
+thành phần: tối đa 30 s cho tới khi phát hiện mất executor, khớp với giá trị mặc định 30 s của
+\Path{spark.kubernetes.executor.missingPodDetectDelta}; thời gian khởi động pod thay thế; và tính
+lại map output bị mất, được khôi phục từ lineage qua các stage retry. Baseline hai executor cũng
+khớp với lần chạy scale-out cùng kích thước (63.7 s) trong phạm vi 5\%. Decommission executor,
+khoảng phát hiện ngắn hơn hoặc external shuffle service có thể giảm chi phí khôi phục; các lựa
+chọn này chưa được đo.
 
-\section{Stretch experiments}
-\subsection*{Incremental snapshot updates}
-The incremental pipeline grows the lakehouse from the 5 GB to the 20 GB and then the 39 GB
-cohort with Iceberg \texttt{MERGE} instead of a full rebuild.
+\section{Thí nghiệm mở rộng (stretch)}\label{sec:stretch}
+\subsection*{Cập nhật snapshot tăng dần}
+Pipeline tăng dần mở rộng lakehouse từ cohort 5 GB lên 20 GB rồi 39 GB bằng Iceberg
+\texttt{MERGE} thay vì dựng lại toàn bộ.
 
 \begin{table}[H]
 \centering
-\caption{Incremental Silver update compared with a full rebuild}
+\caption{Cập nhật Silver tăng dần so với dựng lại toàn bộ}
 \begin{tabularx}{\linewidth}{@{}L{.8}N{1.2}N{.8}N{.8}L{1.4}@{}}
 \toprule
-Step & Delta input & Incremental & Full rebuild & Verification \\
+Bước & Đầu vào thêm & Tăng dần & Dựng lại & Kiểm tra \\
 \midrule
-5 to 20 GB & 15.26 GB, 169 shards & 68.6 min & 75.2 min & 8 Silver and 10 Gold tables match \\\rowline
-20 to 39 GB & 19.71 GB, 112 shards & 145.7 min & 143.9 min & 8 Silver and 10 Gold tables match \\
+5 lên 20 GB & 15.26 GB, 169 shard & 68.6 phút & 75.2 phút & 8 bảng Silver và 10 bảng Gold khớp \\\rowline
+20 lên 39 GB & 19.71 GB, 112 shard & 145.7 phút & 143.9 phút & 8 bảng Silver và 10 bảng Gold khớp \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Each merged table received a new snapshot, and time travel to the previous snapshot returned
-the earlier contents for all eight tables. Gold took 304 s and 432 s on the merged 20 GB and
-39 GB Silver tables. The incremental path is correct but not faster: copy-on-write rewrites the
-dimension tables, whose records change between releases, and merging the full citation and
-reference relations costs as much as writing them anew.
+Mỗi bảng được merge nhận một snapshot mới, và time travel về snapshot trước trả về nội dung cũ
+cho cả tám bảng. Gold mất 304 s và 432 s trên Silver đã merge của cohort 20 GB và 39 GB. Đường
+tăng dần đúng nhưng không nhanh hơn: copy-on-write ghi lại các bảng chiều, vốn có bản ghi thay
+đổi giữa các bản phát hành, và merge toàn bộ quan hệ citation và reference tốn ngang việc ghi
+mới.
 
-\subsection*{Stretch suites on OpenAlex}
-The stretch suites ran on all three cohorts on December 13 (runs \Path{st-05gb-*},
-\Path{st-20gb-*} and \Path{st-39gb-*}), each on its pinned Silver snapshot. Each suite is
-judged against the criterion in Table~\ref{tab:stretch-criteria}; a run passes only if it
-meets the criterion in full.
+\subsection*{Các bộ stretch trên OpenAlex}
+Các bộ stretch chạy trên cả ba cohort ngày 13/12 (run \Path{st-05gb-*}, \Path{st-20gb-*} và
+\Path{st-39gb-*}), mỗi bộ trên Silver snapshot đã ghim. Mỗi bộ được đánh giá theo tiêu chí ở
+Bảng~\ref{tab:stretch-criteria}; một lần chạy chỉ đạt khi thoả mãn trọn vẹn tiêu chí. Bản tóm tắt
+và trích đoạn plan nằm trong \Path{experiments/stretch/results/} \cite{stretchrepo}.
 
 \begin{table}[H]
 \centering
-\caption{Pass criteria of the stretch suites and their outcome on the three cohorts}
+\caption{Tiêu chí đạt của các bộ stretch và kết quả trên ba cohort}
 \label{tab:stretch-criteria}
 \begin{tabularx}{\linewidth}{@{}L{.6}L{1.8}M{.6}@{}}
 \toprule
-Suite & Pass criterion & Result \\
+Bộ & Tiêu chí đạt & Kết quả \\
 \midrule
-PageRank & All 10 iterations finish on the full graph, rank sum equals 1 within $10^{-9}$ in both
-implementations, final L1 change below $10^{-3}$ & Pass, 3 of 3 \\\rowline
-HyperLogLog++ & Relative error within two standard deviations of the configured RSD 0.05,
-i.e.\ $|\text{error}| \le 10\%$ & Pass, 3 of 3 \\\rowline
-Bloom filter & Same answer with the reader on and off, and fewer bytes read with it on & Pass, 3 of 3 \\\rowline
-Partition evolution & Original files kept after the spec change, and the mixed-spec table equals
-the Silver works table row for row & Pass, 3 of 3 \\
+PageRank & Đủ 10 vòng lặp trên toàn bộ đồ thị, tổng rank bằng 1 sai lệch không quá $10^{-9}$ ở cả
+hai cài đặt, thay đổi L1 cuối dưới $10^{-3}$ & Đạt, 3/3 \\\rowline
+HyperLogLog++ & Sai số tương đối trong hai độ lệch chuẩn của RSD 0.05 đã cấu hình,
+tức $|\text{sai số}| \le 10\%$ & Đạt, 3/3 \\\rowline
+Bloom filter & Cùng kết quả khi bật và tắt reader, và đọc ít byte hơn khi bật & Đạt, 3/3 \\\rowline
+Partition evolution & File gốc được giữ nguyên sau khi đổi spec, và bảng lẫn hai spec khớp từng
+dòng với bảng works của Silver & Đạt, 3/3 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{Citation PageRank on the full citation graph, 10 iterations}
+\caption{Citation PageRank trên toàn bộ đồ thị trích dẫn, 10 vòng lặp}
 \begin{tabularx}{\linewidth}{@{}lRRRRRC@{}}
 \toprule
-Cohort & Vertices & Edges & Own code & GraphFrames & Final L1 & Result \\
+Cohort & Đỉnh & Cạnh & Tự cài đặt & GraphFrames & L1 cuối & Kết quả \\
 \midrule
-5 GB & 214,279 & 178,095 & 161--249 s & 451 s & 0.00031 & Pass \\
-20 GB & 1.70 M & 2.45 M & 378--430 s & 555 s & 0.00024 & Pass \\
-39 GB & 4.46 M & 9.34 M & 883 s & 7,026 s & 0.00037 & Pass \\
+5 GB & 214,279 & 178,095 & 161--249 s & 451 s & 0.00031 & Đạt \\
+20 GB & 1.70 M & 2.45 M & 378--430 s & 555 s & 0.00024 & Đạt \\
+39 GB & 4.46 M & 9.34 M & 883 s & 7,026 s & 0.00037 & Đạt \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Both implementations (own code and GraphFrames) run on the full citation graph, and in every run the rank sum equals 1
-within $10^{-12}$. The project's own implementation, which checkpoints its intermediate ranks,
-finishes the 39 GB graph eight times faster than GraphFrames.
+Cả hai cài đặt (tự viết và GraphFrames) chạy trên toàn bộ đồ thị trích dẫn, và ở mọi lần chạy
+tổng rank bằng 1 sai lệch trong $10^{-12}$. Cài đặt tự viết của dự án, có checkpoint rank trung
+gian, chạy xong đồ thị 39 GB nhanh gấp tám lần GraphFrames.
 
 \begin{table}[H]
 \centering
-\caption{Distinct authors of works published in 2023, exact count against HyperLogLog++ (RSD 0.05)}
+\caption{Số author phân biệt của các work xuất bản năm 2023, đếm chính xác so với HyperLogLog++ (RSD 0.05)}
 \begin{tabularx}{\linewidth}{@{}lRRRRRC@{}}
 \toprule
-Cohort & Exact & HLL++ & Error & Exact time & HLL time & Result \\
+Cohort & Chính xác & HLL++ & Sai số & Thời gian chính xác & Thời gian HLL & Kết quả \\
 \midrule
-5 GB & 192,744 & 177,191 & $-8.1\%$ & 3.4 s & 3.5 s & Pass \\
-20 GB & 804,938 & 812,339 & $+0.9\%$ & 7.2 s & 6.4 s & Pass \\
-39 GB & 1,520,801 & 1,485,424 & $-2.3\%$ & 34.5 s & 31.8 s & Pass \\
+5 GB & 192,744 & 177,191 & $-8.1\%$ & 3.4 s & 3.5 s & Đạt \\
+20 GB & 804,938 & 812,339 & $+0.9\%$ & 7.2 s & 6.4 s & Đạt \\
+39 GB & 1,520,801 & 1,485,424 & $-2.3\%$ & 34.5 s & 31.8 s & Đạt \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-HyperLogLog++ stayed within 2.3\% of the exact count on the two larger cohorts and saved up to
-11\% of the query time. On the 5 GB cohort the error of 8.1\% still lies within two standard
-deviations, but the estimate is not faster there (3.5 s against 3.4 s), so the speed gain
-appears only on the larger inputs.
+HyperLogLog++ sai lệch không quá 2.3\% so với số chính xác trên hai cohort lớn và tiết kiệm tới
+11\% thời gian truy vấn. Trên cohort 5 GB, sai số 8.1\% vẫn nằm trong hai độ lệch chuẩn, nhưng
+ước lượng không nhanh hơn (3.5 s so với 3.4 s), nên lợi ích tốc độ chỉ xuất hiện với đầu vào lớn.
 
 \begin{table}[H]
 \centering
-\caption{Trino point lookup on \texttt{work\_id} with the Parquet Bloom filter reader off and on}
+\caption{Trino tra cứu một \texttt{work\_id} với Parquet Bloom filter reader tắt và bật}
 \begin{tabularx}{\linewidth}{@{}lRRRRRC@{}}
 \toprule
-Cohort & Read, off & Read, on & Bytes skipped & Time, off & Time, on & Result \\
+Cohort & Đọc, tắt & Đọc, bật & Byte bỏ qua & Thời gian, tắt & Thời gian, bật & Kết quả \\
 \midrule
-5 GB & 30.3 MB & 1.9 MB & 94\% & 0.34 s & 0.21 s & Pass \\
-20 GB & 64.9 MB & 5.1 MB & 92\% & 0.58 s & 0.34 s & Pass \\
-39 GB & 125.4 MB & 26.6 MB & 79\% & 0.88 s & 0.41 s & Pass \\
+5 GB & 30.3 MB & 1.9 MB & 94\% & 0.34 s & 0.21 s & Đạt \\
+20 GB & 64.9 MB & 5.1 MB & 92\% & 0.58 s & 0.34 s & Đạt \\
+39 GB & 125.4 MB & 26.6 MB & 79\% & 0.88 s & 0.41 s & Đạt \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The Bloom filter lets Trino skip 79--94\% of the input bytes and halves the latency at 39 GB.
-All three repetitions in both modes returned the same row.
+Bloom filter giúp Trino bỏ qua 79--94\% byte đầu vào và giảm một nửa độ trễ ở 39 GB. Hai chế
+độ đọc cùng một bảng và chỉ khác ở việc bật Bloom filter reader, nên chênh lệch là do Bloom
+filter; bảng thử nghiệm còn tắt min/max statistics của Iceberg cho cột \texttt{work\_id}. Cả ba
+lần lặp ở hai chế độ đều trả về cùng một dòng.
 
 \begin{table}[H]
 \centering
-\caption{Partition evolution of the works table from year to year plus 32 work-ID buckets}
+\caption{Partition evolution của bảng works từ theo năm sang năm cộng 32 bucket theo work ID}
 \begin{tabularx}{\linewidth}{@{}lN{.9}N{1.1}N{1}N{1}C@{}}
 \toprule
-Cohort & Files, year spec & Files, bucket spec & Files for 2023 & Original files kept & Result \\
+Cohort & File, spec năm & File, spec bucket & File cho năm 2023 & Giữ file gốc & Kết quả \\
 \midrule
-5 GB & 310 & 5,901 & 1 + 32 & yes & Pass \\
-20 GB & 383 & 7,509 & 1 + 32 & yes & Pass \\
-39 GB & 425 & 8,084 & 1 + 32 & yes & Pass \\
+5 GB & 310 & 5,901 & 1 + 32 & có & Đạt \\
+20 GB & 383 & 7,509 & 1 + 32 & có & Đạt \\
+39 GB & 425 & 8,084 & 1 + 32 & có & Đạt \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The suite splits the works by a hash of the work ID. It writes the first half under the year
-spec, adds the bucket field in place and appends the second half under the new spec. The
-original files stay untouched, a 2023 filter then reads one old file and 32 new ones, and the
-mixed-spec table equals the Silver works table row for row. Spec evolution therefore needs no
-rewrite of existing data.
-
-The functional runs used 16,000 synthetic works and Spark \Path{local[2]}. The bounded PageRank
-run used 400 vertices and 1,605 citation edges. After 10 iterations, scores summed to
-approximately 1, with a final L1 change of 0.0053. HyperLogLog++ estimated 608 distinct authors
-against an exact 600 for 2023, corresponding to a 1.33\% observed relative error at configured
-RSD 0.05.
-
-On the same Iceberg snapshot, the Trino equality query returned the same result in both Bloom
-filter modes. Physical input fell from 8,436,423 bytes to 1,054,662 bytes, about 87.5\% less
-in this run. The two timed repetitions per mode support a functional check of data skipping.
-Run summaries and plan excerpts are available with the experiment sources \cite{stretchrepo}.
-
-\begin{figure}[H]
-\centering
-\input{../figures/bloom_scan}
-\caption{Local Trino 476 equality scan with the Parquet Bloom reader disabled and enabled. Physical bytes measure input I/O for this synthetic trial.}
-\end{figure}
+Bộ thí nghiệm chia works làm hai nửa theo hash của work ID. Nửa đầu được ghi theo spec năm, rồi
+trường bucket được thêm ngay trên bảng và nửa sau được ghi thêm theo spec mới. Các file gốc
+không bị động tới, lọc năm 2023 chỉ đọc một file cũ và 32 file mới, và bảng lẫn hai spec khớp
+từng dòng với bảng works của Silver. Như vậy đổi spec không cần ghi lại dữ liệu đã có. Với cùng
+khoảng 11.35 triệu dòng mỗi nửa, spec bucket tạo ra số file gấp khoảng 19 lần spec năm, giống tỉ
+lệ đo được trong thí nghiệm partitioning trên cohort 5 GB.
