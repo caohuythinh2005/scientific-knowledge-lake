@@ -1,5 +1,60 @@
 \chapter{Cohort selection and table design}
 
+\section{The OpenAlex dataset}
+OpenAlex is an open catalogue of the global research system that describes works, authors,
+institutions, topics and sources and the links between them; its data is released under the
+CC0 licence. The project reads the snapshot that OpenAlex publishes in the public S3 bucket
+\Path{s3://openalex} as gzip-compressed JSON Lines files, one folder per entity, split into
+\Path{updated_date=...} partitions of \Path{part_NNNN.gz} files \cite{openalex}. All cohorts
+use the release of October 14, 2026.
+
+\begin{table}[H]
+\centering
+\caption{Dataset summary}
+\label{tab:dataset}
+\begin{tabularx}{\linewidth}{@{}L{.6}L{1.4}@{}}
+\toprule
+Item & Value \\
+\midrule
+Source & OpenAlex snapshot, public bucket \Path{s3://openalex}, prefix \Path{data/jsonl/} \\\rowline
+Release & October 14, 2026 \\\rowline
+Licence & CC0 (public domain) \\\rowline
+Format & Gzip-compressed JSON Lines, one record per line \\\rowline
+Entities used & Works, authors, institutions, topics, sources \\\rowline
+Selection recipe & Seed \texttt{skl-openalex-v1}; byte budget split 85\% works, 12\% authors and
+1\% each for institutions, topics and sources; targets of 5, 20 and 40 GB \\\rowline
+Cohorts & 4.21, 19.47 and 39.18 GB compressed (74, 243 and 355 files) \\\rowline
+Silver size of the main cohort & 22.7 M works, 23.3 M authors, 143,539 institutions, 4,516
+topics, 268,629 sources, 54.9 M authorships, 9.3 M citation edges \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Files and compressed size per entity, and the fields kept by the Silver ETL}
+\label{tab:entities}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{.55}N{.65}N{.65}N{.65}L{2.5}@{}}
+\toprule
+Entity & 5 GB & 20 GB & 39 GB & Fields read from the JSON records \\
+\midrule
+Works & 16 / 3.85 GB & 53 / 16.86 GB & 95 / 33.98 GB & ID, DOI, title, type, publication year,
+citation count, open-access status, primary source and topic, authorships with institutions,
+topics, referenced works \\\rowline
+Authors & 5 / 0.33 GB & 16 / 2.28 GB & 35 / 4.63 GB & ID, name, ORCID, works count, citation
+count \\\rowline
+Institutions & 15 / 23 MB & 76 / 198 MB & 83 / 200 MB & ID, name, country code, type, ROR \\\rowline
+Topics & 6 / 7 MB & 6 / 7 MB & 6 / 7 MB & ID, name, score, subfield, field, domain \\\rowline
+Sources & 32 / 1 MB & 92 / 122 MB & 136 / 364 MB & ID, name, type, ISSN-L, open-access flag \\
+\bottomrule
+\end{tabularx}}
+\end{table}
+
+Works dominate the input: they carry the embedded authorships, topics and references from
+which the Silver bridge tables are built, while the entity files add full profiles for the
+authors, institutions, topics and sources they happen to contain.
+
 \section{Deterministic shard selection}
 The planner ranks file keys by \texttt{SHA-256(seed, key)} within each OpenAlex entity and takes a prefix
 under its byte budget. The main recipe targets 40 GB and weights Works at 85\%, Authors at 12\%,
@@ -21,9 +76,7 @@ Main release cohort & 39.18 GB, 355 shards & Bronze, Silver and Gold (\Path{gold
 \end{tabularx}
 \end{table}
 
-The main lock contains 95 Works, 35 Authors, 83 Institutions, 6 Topics and 136 Sources shards
-from the October 14, 2026 release. The 20 GB lock holds 53, 16, 76, 6 and 92 shards of the same
-types and the 5 GB lock 16, 5, 15, 6 and 32. These are file counts. The 39 GB Silver
+Table~\ref{tab:entities} gives the files per entity. The 39 GB Silver
 \Path{works} table holds 22,707,645 rows and the 20 GB table 11,631,825 rows. The study interprets trends within
 the selected cohort and reports its coverage separately from global OpenAlex counts.
 
