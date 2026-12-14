@@ -41,3 +41,90 @@ self-edges and keeps cited endpoints inside the cohort. The \Path{works} table p
 publication year. \Path{work_authorships} and \Path{work_topics} bucket by work ID. The
 citation bridge partitions by citing year. A bucket layout controls file placement and can
 influence reads. The observed Spark physical plan determines shuffle behavior.
+
+\section{Exploratory analysis of the Silver tables}
+Before the experiments, the Silver tables of all three cohorts were profiled with Trino on
+December 14, 2026 (queries and raw results in \Path{experiments/eda/}). Every profiled table was
+at the snapshot written by its own cohort, identified by the \texttt{skl.dataset-id} property.
+Tables~\ref{tab:eda-counts} and~\ref{tab:eda-profile} summarize the result.
+
+\begin{table}[H]
+\centering
+\caption{Silver row counts per cohort}
+\label{tab:eda-counts}
+\begin{tabularx}{\linewidth}{@{}L{1.3}N{.9}N{.9}N{.9}@{}}
+\toprule
+Table & 5 GB & 20 GB & 39 GB \\
+\midrule
+\Path{works} & 2,427,514 & 11,631,825 & 22,707,645 \\
+\Path{authors} & 4,533,132 & 13,753,933 & 23,258,837 \\
+\Path{institutions} & 83,680 & 142,474 & 143,539 \\
+\Path{topics} & 4,516 & 4,516 & 4,516 \\
+\Path{sources} & 126,785 & 212,800 & 268,629 \\
+\Path{work_authorships} & 6,711,173 & 27,366,473 & 54,883,996 \\
+\Path{work_topics} & 6,587,730 & 31,192,146 & 61,641,054 \\
+\Path{work_citations} & 178,095 & 2,446,237 & 9,339,227 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Profile of the Silver data. Values marked * come from approximate distinct counts or
+from a 1/16 hash sample of works or authors, because the exact grouping exceeded Trino's 1 GB
+per-node memory limit.}
+\label{tab:eda-profile}
+\begin{tabularx}{\linewidth}{@{}L{1.6}N{.8}N{.8}N{.8}@{}}
+\toprule
+Measure & 5 GB & 20 GB & 39 GB \\
+\midrule
+Works published 2000--2025 & 69.5\% & 71.4\% & 71.5\% \\
+Works without publication year & 2.7\% & 2.8\% & 2.2\% \\
+Works without DOI & 29.8\% & 33.5\% & 33.6\% \\
+Open-access works & 51.2\% & 51.3\% & 49.9\% \\
+Journal articles among works & 56.3\% & 51.8\% & 55.2\% \\
+Works never cited & 70.8\% & 75.4\% & 73.7\% \\
+Citations per work: mean / 90th / 99th percentile & 11.0 / 19 / 198 & 7.7 / 12 / 141 & 7.4 / 12 / 132 \\
+Works with at least one authorship & 94.9\% & 74.9\% & 77.0\%* \\
+Distinct authors in authorships & 3.74 M & 10.99 M & 17.9 M \\
+Authors per work, mean (single-author works) & 2.57 (52.5\%) & 2.73 (50.0\%) & 2.78 (48.7\%)* \\
+Works per author, mean (authors with one work) & 1.58 (81.3\%) & 2.17 (69.6\%) & 2.75 (64.7\%)* \\
+Authorships without institution & 45.5\% & 41.5\% & 39.1\% \\
+Countries of institutions & 222 & 231 & 231 \\
+Citation edges inside the cohort per work & 0.07 & 0.21 & 0.41 \\
+Authorships with unknown author, institution or work & 0 & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\linewidth]{../figures/eda-years.png}
+\caption{Share of each cohort's works by publication year, 1990--2025.}
+\label{fig:eda-years}
+\end{figure}
+
+\paragraph{Coverage and representativeness.} The three cohorts have almost the same profile:
+the year distribution in Figure~\ref{fig:eda-years} overlaps, about half of the works are open
+access, and journal articles make up just over half of the works, followed by datasets
+(15--18\%). The smaller cohorts are therefore scaled-down samples of the main cohort rather
+than different populations, which supports the scale comparisons in Chapter 5. Activity grows
+steadily after 2000 and peaks in 2025, which alone holds 8.6--10.3\% of the works.
+
+\paragraph{Data quality.} Publication years range from 1400 to 2050, so year-based analyses
+should be restricted to plausible years; 2.2--2.8\% of the works have no year and about a third
+no DOI. Referential integrity holds: no authorship points to an author, institution or work
+missing from Silver. Dimension tables contain more entities than the facts reference, because
+entity shards are selected independently of the works: the 39 GB \Path{authors} table holds
+23.3 M authors, of which 17.9 M appear in an authorship and 27.7\% have a full profile; the
+remaining rows are stubs built from embedded references. About 40\% of authorships carry no
+institution, so institution and country analyses cover only the affiliated part of the data.
+
+\paragraph{Distributions that shape the workload.} Citations are extremely skewed: three
+quarters of the works are never cited, while the most cited work has 109,519 citations.
+Collaboration is small on average, with a median of one or two authors per work, but the tail
+reaches 4,097 authors on one work and 178,958 works for one author identity
+(Section~\ref{sec:skew-profile} quantifies these keys). Two thirds of the authors in the
+39 GB cohort contribute a single work. The citation graph densifies faster than the cohort
+grows: from 20 to 39 GB the works double while the internal citation edges grow 3.8-fold,
+because an edge is kept only when both of its works are inside the cohort.

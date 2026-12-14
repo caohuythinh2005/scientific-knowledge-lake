@@ -43,7 +43,11 @@ Stretch suites & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-121
 Partitioning measured rounds use prefix \Path{part-12091958-r}. The incremental update runs use
 \Path{incr-20gb-merge}, \Path{incr-39gb-merge} and the matching \Path{-gold} runs. Each run
 identifies its own data snapshot and hardware settings in the evidence.
-\Placeholder{final evidence export location, source revision and dashboard demo recording}.
+The source code, experiment scripts and this report are available at
+\url{https://github.com/caohuythinh2005/scientific-knowledge-lake} (branch \texttt{main}).
+Run evidence is stored in the lakehouse bucket \Path{openalex-lakehouse} under
+\Path{evidence/<run-id>/} and mirrored locally in \Path{output/evidence/}; the stretch summaries
+are committed under \Path{experiments/stretch/results/}.
 
 \section{Conclusions}
 The lakehouse exposes publication, collaboration, open-access and citation analyses over
