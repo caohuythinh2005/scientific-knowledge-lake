@@ -51,7 +51,7 @@ failures. The course report and slides are in [`reports/`](../reports/).
 
 - [Maintainer reference](reference/README.md): system at a glance, document map, code-to-doc sync rules.
 - [Codebase map](reference/codebase-map.md), [data and experiments contract](reference/data-and-experiments.md),
-  [cloud cost](reference/cloud-cost.md), [changelog](reference/changelog.md).
+  [cloud cost](reference/cloud-cost.md).
 
 ## Conventions
 

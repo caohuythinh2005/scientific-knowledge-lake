@@ -74,3 +74,6 @@ AGENTS.md
 # Claude Code local state and generated work reports
 .claude/
 REPORT_MEMBER2.md
+
+# Local change log, kept out of the repository
+/docs/reference/changelog.md

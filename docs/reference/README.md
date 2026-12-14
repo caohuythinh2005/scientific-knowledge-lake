@@ -33,13 +33,12 @@
 | [codebase-map.md](codebase-map.md) | Module-by-module map of `src/skl/`, `scripts/`, `sql/`, `configs/`, `infra/`, `dashboard/`, the `skl` CLI and `SKL_*` variables. | Python code, CLI, scripts, configuration. |
 | [data-and-experiments.md](data-and-experiments.md) | Locked cohorts, Silver and Gold schemas, experiment suites and variants, evidence contract. | ETL, SQL, analytics, benchmarks, summaries. |
 | [cloud-cost.md](cloud-cost.md) | GCP and AWS pricing per SKU, session cost calculators, Free Trial runway, cost guardrails. | Provisioning, machine types, disks, budgets. |
-| [changelog.md](changelog.md) | Reverse-chronological log of architectural, infrastructure, schema and tooling changes. | Recent changes; record your own. |
 
 ---
 
 ## 3. Mandatory Code-to-Doc Sync Matrix
 
-Whenever you modify files in column 1, update the corresponding document(s) **in the same change** and add an entry to [changelog.md](changelog.md):
+Whenever you modify files in column 1, update the corresponding document(s) **in the same change**:
 
 | Changed Path(s) | Required Update(s) |
 | :--- | :--- |
