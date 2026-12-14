@@ -1,0 +1,61 @@
+{
+  "cohort": "39gb",
+  "metadata": {
+    "compressed_bytes": 39177630238,
+    "dataset_id": "openalex-2026-10-14-022e87778013cacffc027033",
+    "file_partitions": 16,
+    "iterations": 10,
+    "max_vertices": 0,
+    "repetitions": 3,
+    "rsd": 0.05,
+    "silver_namespace": "silver_39gb",
+    "snapshot_ids": {
+      "works": 8434934007358369185
+    },
+    "suite": "partition-evolution",
+    "year": 2023
+  },
+  "result": {
+    "files_after": [
+      {
+        "bytes": 60467338,
+        "bytes_in_filter_year": 2287894,
+        "files": 425,
+        "files_in_filter_year": 1,
+        "path_checksum": "-80060729431200800053",
+        "rows": 11355621,
+        "spec_id": 0
+      },
+      {
+        "bytes": 68163636,
+        "bytes_in_filter_year": 2463384,
+        "files": 8084,
+        "files_in_filter_year": 32,
+        "path_checksum": "-146972457963818648907",
+        "rows": 11352024,
+        "spec_id": 1
+      }
+    ],
+    "files_before": [
+      {
+        "bytes": 60467338,
+        "bytes_in_filter_year": 2287894,
+        "files": 425,
+        "files_in_filter_year": 1,
+        "path_checksum": "-80060729431200800053",
+        "rows": 11355621,
+        "spec_id": 0
+      }
+    ],
+    "filter_year": 2023,
+    "filter_year_rows": 921284,
+    "original_files_retained": true,
+    "rows_match": true,
+    "snapshot_after": 4777947138977607762,
+    "snapshot_before": 1578679140290800909,
+    "table": "skl_catalog.stretch.partition_evolution_st_39gb_1213063812_evo",
+    "total_runtime_seconds": 478.4597168019973
+  },
+  "run_id": "st-39gb-1213063812-evo",
+  "suite": "partition-evolution"
+}

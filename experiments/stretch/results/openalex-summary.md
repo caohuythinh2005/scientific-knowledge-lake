@@ -8,19 +8,41 @@ pinned Silver snapshot IDs, parameters and every measurement.
 
 | Cohort | Suite | Input (GB) | Graph | Vertices | Edges | Iterations | Last L1 change | Runtime (s) | Run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 05gb | graphframes-pagerank | 4.21 | full | 214,279 | 178,095 | 10 | — | 450.53 | `st-05gb-1213035535-gf` |
+| 05gb | pagerank | 4.21 | full | 214,279 | 178,095 | 10 | 3.08e-04 | 164.28 | `st-05gb-1213010024-pr` |
+| 05gb | pagerank | 4.21 | full | 214,279 | 178,095 | 10 | 3.08e-04 | 161.29 | `st-05gb-1213032320-pr` |
+| 05gb | pagerank | 4.21 | full | 214,279 | 178,095 | 10 | 3.08e-04 | 249.29 | `st-05gb-1213032754-pr` |
 | 20gb | graphframes-pagerank | 19.47 | top_10000_cited | 10,000 | 4,328 | 10 | — | 324.33 | `s20-1212143508-2898725-gf` |
+| 20gb | graphframes-pagerank | 19.47 | full | 1,700,866 | 2,446,237 | 10 | — | 555.32 | `st-20gb-1213040335-gf` |
+| 20gb | pagerank | 19.47 | full | 1,700,866 | 2,446,237 | 10 | 2.43e-04 | 429.70 | `st-20gb-1213033234-pr` |
+| 39gb | graphframes-pagerank | 39.18 | full | 4,463,222 | 9,339,227 | 10 | — | 7025.82 | `st-39gb-1213041314-gf` |
+| 39gb | pagerank | 39.18 | full | 4,463,222 | 9,339,227 | 10 | 3.68e-04 | 883.03 | `st-39gb-1213034019-pr` |
 
 ## Exact vs HyperLogLog++ distinct authors
 
-No runs yet.
+| Cohort | Year | RSD | Exact | HLL++ | Relative error | Exact median (s) | HLL median (s) | Speed-up | Run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 05gb | 2023 | 0.05 | 192,744 | 177,191 | 8.0693% | 3.38 | 3.46 | 0.98× | `st-05gb-1213061052-hll` |
+| 20gb | 2023 | 0.05 | 804,938 | 812,339 | 0.9194% | 7.20 | 6.44 | 1.12× | `st-20gb-1213061226-hll` |
+| 39gb | 2023 | 0.05 | 1,520,801 | 1,485,424 | 2.3262% | 34.49 | 31.80 | 1.08× | `st-39gb-1213061438-hll` |
 
 ## Parquet Bloom filter data skipping (Trino point lookup on work_id)
 
-No runs yet.
+| Cohort | Files | Table (MB) | Read off (MB) | Read on (MB) | Rows off | Rows on | Off median (s) | On median (s) | Run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 05gb | 16 | 30.32 | 30.32 | 1.89 | 2,427,514 | 151,625 | 0.33 | 0.21 | `st-05gb-1213062040-bloom` |
+| 20gb | 16 | 80.93 | 64.88 | 5.11 | 11,631,825 | 727,397 | 0.58 | 0.34 | `st-20gb-1213062218-bloom` |
+| 39gb | 16 | 141.47 | 125.38 | 26.64 | 22,707,645 | 4,255,768 | 0.88 | 0.41 | `st-39gb-1213062407-bloom` |
 
 ## Iceberg partition evolution (file inventory after evolving in place)
 
 | Cohort | Spec | Partitioning | Rows | Files | MB | Files in filter year | MB in filter year | Original files kept | Run |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 05gb | 0 | year | 1,214,320 | 310 | 6.81 | 1 | 0.20 | yes | `st-05gb-1213062609-evo` |
+| 05gb | 1 | year + bucket(32, work_id) | 1,213,194 | 5,901 | 11.15 | 32 | 0.22 | yes | `st-05gb-1213062609-evo` |
 | 20gb | 0 | year | 5,816,863 | 383 | 31.36 | 1 | 1.24 | yes | `s20-1212143508-2898725-evo` |
 | 20gb | 1 | year + bucket(32, work_id) | 5,814,962 | 7,509 | 37.36 | 32 | 1.32 | yes | `s20-1212143508-2898725-evo` |
+| 20gb | 0 | year | 5,816,863 | 383 | 31.36 | 1 | 1.24 | yes | `st-20gb-1213063116-evo` |
+| 20gb | 1 | year + bucket(32, work_id) | 5,814,962 | 7,509 | 37.36 | 32 | 1.32 | yes | `st-20gb-1213063116-evo` |
+| 39gb | 0 | year | 11,355,621 | 425 | 60.47 | 1 | 2.29 | yes | `st-39gb-1213063812-evo` |
+| 39gb | 1 | year + bucket(32, work_id) | 11,352,024 | 8,084 | 68.16 | 32 | 2.46 | yes | `st-39gb-1213063812-evo` |

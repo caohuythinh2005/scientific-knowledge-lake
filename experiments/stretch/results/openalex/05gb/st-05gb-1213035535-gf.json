@@ -1,0 +1,33 @@
+{
+  "cohort": "05gb",
+  "metadata": {
+    "compressed_bytes": 4211698278,
+    "dataset_id": "openalex-2026-10-14-9f8e156f9d113d7771c5d717",
+    "file_partitions": 16,
+    "iterations": 10,
+    "max_vertices": 0,
+    "repetitions": 3,
+    "rsd": 0.05,
+    "silver_namespace": "silver_05gb",
+    "snapshot_ids": {
+      "work_citations": 7134321185213179966
+    },
+    "suite": "graphframes-pagerank",
+    "year": 2023
+  },
+  "result": {
+    "damping": 0.85,
+    "edges": 178095,
+    "graph": "full",
+    "graphframes_version": "0.11.0",
+    "iterations": 10,
+    "rank_sum": 1.0000000000000058,
+    "raw_rank_sum": 214278.99999999625,
+    "snapshot_id": 6164062864023714431,
+    "table": "skl_catalog.stretch.graphframes_pagerank_st_05gb_1213035535_gf",
+    "total_runtime_seconds": 450.53067771600035,
+    "vertices": 214279
+  },
+  "run_id": "st-05gb-1213035535-gf",
+  "suite": "graphframes-pagerank"
+}

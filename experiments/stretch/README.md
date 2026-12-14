@@ -9,11 +9,28 @@ Cohort names are the lock files in `configs/scale/` (`05gb`, `20gb`, `39gb`). Th
 through Trino that `silver_<cohort>` belongs to the cohort's dataset, submits one Spark Job per
 suite in order, waits for each, and copies its `metadata.json` and `result.json` from the MinIO
 evidence bucket to `results/openalex/<cohort>/<run>.json`. Silver is never written; each run
-writes its own table in `iceberg.stretch`.
+writes its own table in `iceberg.stretch`. Pass several cohorts, or `all`, to run them one after
+another; the runner stops at the first failed cohort. `--fetch` takes exactly one cohort.
+
+Each stretch requirement has its own GCP script, which runs one suite on one or more cohorts
+(`all` = every cohort, smallest first):
+
+| Requirement | Script | Suite |
+| :--- | :--- | :--- |
+| Bounded citation PageRank | `scripts/providers/gcp/run-pagerank.sh` | `pagerank` |
+| GraphFrames/GraphX | `scripts/providers/gcp/run-graphframes.sh` | `graphframes-pagerank` |
+| Approximate algorithms | `scripts/providers/gcp/run-approximate.sh` | `approximate` |
+| Bloom filters/data skipping | `scripts/providers/gcp/run-bloom.sh` | `data-skipping` |
+| Iceberg partition evolution | `scripts/providers/gcp/run-partition-evolution.sh` | `partition-evolution` |
+
+Each accepts `--dry-run`, `--fetch` and its suite's options (`--help`). They call
+`run-stretch.sh`, which can also run several suites in one call:
 
 ```bash
 ./scripts/providers/gcp/run-stretch.sh 39gb --dry-run          # check Silver, print the Jobs
 ./scripts/providers/gcp/run-stretch.sh 39gb                    # all five suites
+./scripts/providers/gcp/update-spark.sh                        # once, after changing src/skl
+./scripts/providers/gcp/run-stretch.sh all                     # every cohort, smallest first
 ./scripts/providers/gcp/run-stretch.sh 05gb --suite approximate --suite data-skipping
 ./scripts/providers/gcp/run-stretch.sh 20gb --fetch <existing-run>   # copy evidence only
 python3 experiments/stretch/summarize.py                       # write results/openalex-summary.md
@@ -22,7 +39,7 @@ python3 experiments/stretch/summarize.py                       # write results/o
 Options: `--suite` (repeatable; `pagerank`, `graphframes-pagerank`, `approximate`,
 `data-skipping`, `partition-evolution` or `all`), `--max-vertices` (0 = full graph), `--iterations` (10),
 `--repetitions` (3), `--year` (2023), `--file-partitions` (16) and `--timeout` (7200 s). The GCP
-wrapper adds `--push` (publish a Spark-only image), `--resume` (start the worker pool if it has no
+wrapper adds `--resume` (start the worker pool if it has no
 nodes) and `--project`. Run the suites after the baseline benchmarks if they share the cluster.
 
 On another Kubernetes provider, use the cluster-independent runner with a published image:

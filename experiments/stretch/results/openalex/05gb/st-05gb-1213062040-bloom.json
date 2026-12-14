@@ -1,0 +1,487 @@
+{
+  "cohort": "05gb",
+  "metadata": {
+    "compressed_bytes": 4211698278,
+    "dataset_id": "openalex-2026-10-14-9f8e156f9d113d7771c5d717",
+    "file_partitions": 16,
+    "iterations": 10,
+    "max_vertices": 0,
+    "repetitions": 3,
+    "rsd": 0.05,
+    "silver_namespace": "silver_05gb",
+    "snapshot_ids": {
+      "works": 79115424255786108
+    },
+    "suite": "data-skipping",
+    "year": 2023
+  },
+  "result": {
+    "layout": {
+      "bytes": 30318242,
+      "files": 16
+    },
+    "measurements": {
+      "bloom_off": [
+        {
+          "query_id": "20261213_062153_00085_cpyi5",
+          "rows": [
+            [
+              1,
+              2026
+            ]
+          ],
+          "runtime_seconds": 0.7916946579935029,
+          "stats": {
+            "analysisTimeMillis": 16,
+            "completedSplits": 19,
+            "cpuTimeMillis": 1160,
+            "elapsedTimeMillis": 781,
+            "finishingTimeMillis": 2,
+            "internalNetworkInputBytes": 1091,
+            "nodes": 2,
+            "peakMemoryBytes": 752,
+            "physicalInputBytes": 30318242,
+            "physicalInputTimeMillis": 658,
+            "physicalWrittenBytes": 0,
+            "planningTimeMillis": 58,
+            "processedBytes": 30318242,
+            "processedRows": 2427514,
+            "progressPercentage": 100.0,
+            "queryId": "20261213_062153_00085_cpyi5",
+            "queued": false,
+            "queuedSplits": 0,
+            "queuedTimeMillis": 0,
+            "rootStage": {
+              "completedSplits": 3,
+              "coordinatorOnly": false,
+              "cpuTimeMillis": 2,
+              "done": true,
+              "failedTasks": 0,
+              "nodes": 1,
+              "physicalInputBytes": 0,
+              "processedBytes": 1091,
+              "processedRows": 16,
+              "queuedSplits": 0,
+              "runningSplits": 0,
+              "stageId": "0",
+              "state": "FINISHED",
+              "subStages": [
+                {
+                  "completedSplits": 16,
+                  "coordinatorOnly": false,
+                  "cpuTimeMillis": 1158,
+                  "done": true,
+                  "failedTasks": 0,
+                  "nodes": 2,
+                  "physicalInputBytes": 30318242,
+                  "processedBytes": 30318242,
+                  "processedRows": 2427514,
+                  "queuedSplits": 0,
+                  "runningSplits": 0,
+                  "stageId": "1",
+                  "state": "FINISHED",
+                  "subStages": [],
+                  "totalSplits": 16,
+                  "wallTimeMillis": 3090
+                }
+              ],
+              "totalSplits": 3,
+              "wallTimeMillis": 6
+            },
+            "runningPercentage": 0.0,
+            "runningSplits": 0,
+            "scheduled": true,
+            "spilledBytes": 0,
+            "state": "FINISHED",
+            "totalSplits": 19,
+            "wallTimeMillis": 3096
+          }
+        },
+        {
+          "query_id": "20261213_062154_00087_cpyi5",
+          "rows": [
+            [
+              1,
+              2026
+            ]
+          ],
+          "runtime_seconds": 0.3349435900017852,
+          "stats": {
+            "analysisTimeMillis": 13,
+            "completedSplits": 19,
+            "cpuTimeMillis": 413,
+            "elapsedTimeMillis": 325,
+            "finishingTimeMillis": 4,
+            "internalNetworkInputBytes": 1091,
+            "nodes": 2,
+            "peakMemoryBytes": 444,
+            "physicalInputBytes": 30318242,
+            "physicalInputTimeMillis": 638,
+            "physicalWrittenBytes": 0,
+            "planningTimeMillis": 39,
+            "processedBytes": 30318242,
+            "processedRows": 2427514,
+            "progressPercentage": 100.0,
+            "queryId": "20261213_062154_00087_cpyi5",
+            "queued": false,
+            "queuedSplits": 0,
+            "queuedTimeMillis": 0,
+            "rootStage": {
+              "completedSplits": 3,
+              "coordinatorOnly": false,
+              "cpuTimeMillis": 2,
+              "done": true,
+              "failedTasks": 0,
+              "nodes": 1,
+              "physicalInputBytes": 0,
+              "processedBytes": 1091,
+              "processedRows": 16,
+              "queuedSplits": 0,
+              "runningSplits": 0,
+              "stageId": "0",
+              "state": "FINISHED",
+              "subStages": [
+                {
+                  "completedSplits": 16,
+                  "coordinatorOnly": false,
+                  "cpuTimeMillis": 411,
+                  "done": true,
+                  "failedTasks": 0,
+                  "nodes": 2,
+                  "physicalInputBytes": 30318242,
+                  "processedBytes": 30318242,
+                  "processedRows": 2427514,
+                  "queuedSplits": 0,
+                  "runningSplits": 0,
+                  "stageId": "1",
+                  "state": "FINISHED",
+                  "subStages": [],
+                  "totalSplits": 16,
+                  "wallTimeMillis": 1294
+                }
+              ],
+              "totalSplits": 3,
+              "wallTimeMillis": 3
+            },
+            "runningPercentage": 0.0,
+            "runningSplits": 0,
+            "scheduled": true,
+            "spilledBytes": 0,
+            "state": "FINISHED",
+            "totalSplits": 19,
+            "wallTimeMillis": 1297
+          }
+        },
+        {
+          "query_id": "20261213_062155_00093_cpyi5",
+          "rows": [
+            [
+              1,
+              2026
+            ]
+          ],
+          "runtime_seconds": 0.28798738600016804,
+          "stats": {
+            "analysisTimeMillis": 13,
+            "completedSplits": 19,
+            "cpuTimeMillis": 329,
+            "elapsedTimeMillis": 278,
+            "finishingTimeMillis": 0,
+            "internalNetworkInputBytes": 1091,
+            "nodes": 2,
+            "peakMemoryBytes": 432,
+            "physicalInputBytes": 30318242,
+            "physicalInputTimeMillis": 531,
+            "physicalWrittenBytes": 0,
+            "planningTimeMillis": 27,
+            "processedBytes": 30318242,
+            "processedRows": 2427514,
+            "progressPercentage": 100.0,
+            "queryId": "20261213_062155_00093_cpyi5",
+            "queued": false,
+            "queuedSplits": 0,
+            "queuedTimeMillis": 0,
+            "rootStage": {
+              "completedSplits": 3,
+              "coordinatorOnly": false,
+              "cpuTimeMillis": 2,
+              "done": true,
+              "failedTasks": 0,
+              "nodes": 1,
+              "physicalInputBytes": 0,
+              "processedBytes": 1091,
+              "processedRows": 16,
+              "queuedSplits": 0,
+              "runningSplits": 0,
+              "stageId": "0",
+              "state": "FINISHED",
+              "subStages": [
+                {
+                  "completedSplits": 16,
+                  "coordinatorOnly": false,
+                  "cpuTimeMillis": 327,
+                  "done": true,
+                  "failedTasks": 0,
+                  "nodes": 2,
+                  "physicalInputBytes": 30318242,
+                  "processedBytes": 30318242,
+                  "processedRows": 2427514,
+                  "queuedSplits": 0,
+                  "runningSplits": 0,
+                  "stageId": "1",
+                  "state": "FINISHED",
+                  "subStages": [],
+                  "totalSplits": 16,
+                  "wallTimeMillis": 1057
+                }
+              ],
+              "totalSplits": 3,
+              "wallTimeMillis": 2
+            },
+            "runningPercentage": 0.0,
+            "runningSplits": 0,
+            "scheduled": true,
+            "spilledBytes": 0,
+            "state": "FINISHED",
+            "totalSplits": 19,
+            "wallTimeMillis": 1059
+          }
+        }
+      ],
+      "bloom_on": [
+        {
+          "query_id": "20261213_062153_00083_cpyi5",
+          "rows": [
+            [
+              1,
+              2026
+            ]
+          ],
+          "runtime_seconds": 0.27313592699647415,
+          "stats": {
+            "analysisTimeMillis": 14,
+            "completedSplits": 19,
+            "cpuTimeMillis": 190,
+            "elapsedTimeMillis": 266,
+            "finishingTimeMillis": 4,
+            "internalNetworkInputBytes": 1091,
+            "nodes": 2,
+            "peakMemoryBytes": 832,
+            "physicalInputBytes": 1894158,
+            "physicalInputTimeMillis": 38,
+            "physicalWrittenBytes": 0,
+            "planningTimeMillis": 24,
+            "processedBytes": 1894158,
+            "processedRows": 151625,
+            "progressPercentage": 100.0,
+            "queryId": "20261213_062153_00083_cpyi5",
+            "queued": false,
+            "queuedSplits": 0,
+            "queuedTimeMillis": 0,
+            "rootStage": {
+              "completedSplits": 3,
+              "coordinatorOnly": false,
+              "cpuTimeMillis": 3,
+              "done": true,
+              "failedTasks": 0,
+              "nodes": 1,
+              "physicalInputBytes": 0,
+              "processedBytes": 1091,
+              "processedRows": 16,
+              "queuedSplits": 0,
+              "runningSplits": 0,
+              "stageId": "0",
+              "state": "FINISHED",
+              "subStages": [
+                {
+                  "completedSplits": 16,
+                  "coordinatorOnly": false,
+                  "cpuTimeMillis": 187,
+                  "done": true,
+                  "failedTasks": 0,
+                  "nodes": 2,
+                  "physicalInputBytes": 1894158,
+                  "processedBytes": 1894158,
+                  "processedRows": 151625,
+                  "queuedSplits": 0,
+                  "runningSplits": 0,
+                  "stageId": "1",
+                  "state": "FINISHED",
+                  "subStages": [],
+                  "totalSplits": 16,
+                  "wallTimeMillis": 770
+                }
+              ],
+              "totalSplits": 3,
+              "wallTimeMillis": 8
+            },
+            "runningPercentage": 0.0,
+            "runningSplits": 0,
+            "scheduled": true,
+            "spilledBytes": 0,
+            "state": "FINISHED",
+            "totalSplits": 19,
+            "wallTimeMillis": 778
+          }
+        },
+        {
+          "query_id": "20261213_062155_00089_cpyi5",
+          "rows": [
+            [
+              1,
+              2026
+            ]
+          ],
+          "runtime_seconds": 0.20277773900306784,
+          "stats": {
+            "analysisTimeMillis": 12,
+            "completedSplits": 19,
+            "cpuTimeMillis": 142,
+            "elapsedTimeMillis": 190,
+            "finishingTimeMillis": 1,
+            "internalNetworkInputBytes": 1091,
+            "nodes": 2,
+            "peakMemoryBytes": 834,
+            "physicalInputBytes": 1894158,
+            "physicalInputTimeMillis": 28,
+            "physicalWrittenBytes": 0,
+            "planningTimeMillis": 21,
+            "processedBytes": 1894158,
+            "processedRows": 151625,
+            "progressPercentage": 100.0,
+            "queryId": "20261213_062155_00089_cpyi5",
+            "queued": false,
+            "queuedSplits": 0,
+            "queuedTimeMillis": 0,
+            "rootStage": {
+              "completedSplits": 3,
+              "coordinatorOnly": false,
+              "cpuTimeMillis": 2,
+              "done": true,
+              "failedTasks": 0,
+              "nodes": 1,
+              "physicalInputBytes": 0,
+              "processedBytes": 1091,
+              "processedRows": 16,
+              "queuedSplits": 0,
+              "runningSplits": 0,
+              "stageId": "0",
+              "state": "FINISHED",
+              "subStages": [
+                {
+                  "completedSplits": 16,
+                  "coordinatorOnly": false,
+                  "cpuTimeMillis": 140,
+                  "done": true,
+                  "failedTasks": 0,
+                  "nodes": 2,
+                  "physicalInputBytes": 1894158,
+                  "processedBytes": 1894158,
+                  "processedRows": 151625,
+                  "queuedSplits": 0,
+                  "runningSplits": 0,
+                  "stageId": "1",
+                  "state": "FINISHED",
+                  "subStages": [],
+                  "totalSplits": 16,
+                  "wallTimeMillis": 671
+                }
+              ],
+              "totalSplits": 3,
+              "wallTimeMillis": 3
+            },
+            "runningPercentage": 0.0,
+            "runningSplits": 0,
+            "scheduled": true,
+            "spilledBytes": 0,
+            "state": "FINISHED",
+            "totalSplits": 19,
+            "wallTimeMillis": 674
+          }
+        },
+        {
+          "query_id": "20261213_062155_00091_cpyi5",
+          "rows": [
+            [
+              1,
+              2026
+            ]
+          ],
+          "runtime_seconds": 0.20776014599687187,
+          "stats": {
+            "analysisTimeMillis": 14,
+            "completedSplits": 19,
+            "cpuTimeMillis": 137,
+            "elapsedTimeMillis": 199,
+            "finishingTimeMillis": 3,
+            "internalNetworkInputBytes": 1091,
+            "nodes": 2,
+            "peakMemoryBytes": 832,
+            "physicalInputBytes": 1894158,
+            "physicalInputTimeMillis": 36,
+            "physicalWrittenBytes": 0,
+            "planningTimeMillis": 27,
+            "processedBytes": 1894158,
+            "processedRows": 151625,
+            "progressPercentage": 100.0,
+            "queryId": "20261213_062155_00091_cpyi5",
+            "queued": false,
+            "queuedSplits": 0,
+            "queuedTimeMillis": 0,
+            "rootStage": {
+              "completedSplits": 3,
+              "coordinatorOnly": false,
+              "cpuTimeMillis": 2,
+              "done": true,
+              "failedTasks": 0,
+              "nodes": 1,
+              "physicalInputBytes": 0,
+              "processedBytes": 1091,
+              "processedRows": 16,
+              "queuedSplits": 0,
+              "runningSplits": 0,
+              "stageId": "0",
+              "state": "FINISHED",
+              "subStages": [
+                {
+                  "completedSplits": 16,
+                  "coordinatorOnly": false,
+                  "cpuTimeMillis": 135,
+                  "done": true,
+                  "failedTasks": 0,
+                  "nodes": 2,
+                  "physicalInputBytes": 1894158,
+                  "processedBytes": 1894158,
+                  "processedRows": 151625,
+                  "queuedSplits": 0,
+                  "runningSplits": 0,
+                  "stageId": "1",
+                  "state": "FINISHED",
+                  "subStages": [],
+                  "totalSplits": 16,
+                  "wallTimeMillis": 622
+                }
+              ],
+              "totalSplits": 3,
+              "wallTimeMillis": 2
+            },
+            "runningPercentage": 0.0,
+            "runningSplits": 0,
+            "scheduled": true,
+            "spilledBytes": 0,
+            "state": "FINISHED",
+            "totalSplits": 19,
+            "wallTimeMillis": 624
+          }
+        }
+      ]
+    },
+    "output_match": true,
+    "probe_work_id": "W7127404358",
+    "snapshot_id": 8228676493833456647,
+    "table": "skl_catalog.stretch.data_skipping_st_05gb_1213062040_bloom",
+    "total_runtime_seconds": 67.54003916099464
+  },
+  "run_id": "st-05gb-1213062040-bloom",
+  "suite": "data-skipping"
+}
