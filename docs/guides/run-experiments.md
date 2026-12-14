@@ -58,6 +58,7 @@ and 32 shuffle partitions unless stated, `REPS=3`, `WARMUP_RUNS=2`. The runner d
 | [Fault tolerance](../../experiments/fault_tolerance/README.md) | `./scripts/providers/gcp/run-fault-tolerance.sh 39gb --executors 2 --partitions 32` |
 | [Stretch goals](../../experiments/stretch/README.md) | `./scripts/providers/gcp/run-stretch.sh all`, or one requirement: `run-pagerank.sh`, `run-graphframes.sh`, `run-approximate.sh`, `run-bloom.sh`, `run-partition-evolution.sh` (same arguments) |
 | [Incremental updates](../../experiments/incremental/README.md) | `python experiments/incremental/submit.py <job> init\|apply\|gold ...` (see its README) |
+| [Analytical findings](../../experiments/analytics/README.md) | `experiments/analytics/run.sh 39gb` (exports the `sql/queries/` answers from `gold_39gb` to TSV) |
 | Silver profile (EDA) | Run the queries in [`experiments/eda/queries.sql`](../../experiments/eda/queries.sql) in Trino against each `silver_<cohort>` schema |
 
 Each experiment's README lists every option and the evidence it records.

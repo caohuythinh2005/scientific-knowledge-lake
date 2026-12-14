@@ -82,7 +82,7 @@
   \item Partitioning bảng
   \item Cập nhật tăng dần và khôi phục lỗi
   \item Thí nghiệm mở rộng (stretch)
-  \item Kết luận
+  \item Tái lập, kết luận và phân công
 \end{enumerate}
 \end{columns}
 \end{frame}
@@ -169,7 +169,7 @@ work\_citations & 9.3 M \\
   \item Trích dẫn rất lệch: 74\% bài chưa được trích dẫn, nhiều nhất 109,519
   \item 2.6--2.8 tác giả mỗi bài, nhiều nhất 4,097
   \item Năm xuất bản bẩn: 1400 đến 2050
-  \item \textbf{0} khoá mồ côi
+  \item Toàn vẹn tham chiếu: \textbf{0} authorship trỏ tới author, institution hay work không tồn tại
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -253,7 +253,36 @@ Superset & \code{skl/superset} & 1 & 250m & 512Mi \\
 \end{itemize}
 \end{columns}
 \medskip
-\KeyBox{lakegray}{Kết quả: 0 khoá mồ côi ở cả 3 cohort. Chưa lọc giá trị vô lý (năm 1400, 2050).}
+\KeyBox{lakegray}{Kết quả: ở cả 3 cohort, \textbf{không authorship nào} trỏ tới author, institution hay work không có trong Silver. Chưa lọc giá trị vô lý (năm 1400, 2050).}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Mô hình dữ liệu Silver}
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\centering\resizebox{\linewidth}{!}{\SilverDiagram}
+\par\smallskip{\scriptsize\color{lakegray}5 bảng thực thể (xanh) và 3 bảng quan hệ (lục), khoá là ID OpenAlex đã chuẩn hoá.}
+\column{.42\textwidth}
+\SlideHeading{Layout partition (Iceberg)}
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Bảng & Partition \\
+\midrule
+works & năm xuất bản \\
+work\_authorships & bucket(32, work\_id) \\
+work\_topics & bucket(32, work\_id) \\
+work\_citations & năm trích dẫn \\
+4 bảng chiều & không \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize
+\begin{itemize}
+  \item Làm phẳng danh sách lồng trong works thành bảng quan hệ
+  \item Citation chỉ giữ cạnh có cả hai work trong cohort
+  \item Mỗi lần ghi gắn \code{skl.dataset-id} vào snapshot
+\end{itemize}
+\end{columns}
 \end{frame}
 
 %======================================================================
@@ -604,6 +633,55 @@ Partition evolution & Giữ file cũ, bảng khớp Silver & 2023: 1 file cũ + 
 \end{frame}
 
 %======================================================================
+\begin{frame}{Bloom filter và partition evolution hoạt động thế nào}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\SlideHeading{Bloom filter trên \code{work\_id}}
+\small
+\begin{itemize}
+  \item Mỗi file Parquet lưu một dãy bit của các \code{work\_id}; tra cứu trả lời ``chắc chắn không có'' hoặc ``có thể có''
+  \item Min/max không giúp được vì ID không có thứ tự
+  \item Trino tra một \code{work\_id}, bật/tắt \code{parquet\_use\_bloom\_filter} trên cùng bảng
+\end{itemize}
+\KeyBox{lakegreen}{39 GB: đọc 125.4 $\rightarrow$ 26.6 MB, 0.88 $\rightarrow$ 0.41 s, cùng kết quả.}
+\column{.48\textwidth}
+\SlideHeading{Partition evolution}
+\small
+\begin{itemize}
+  \item Chia works thành 2 nửa theo hash \code{work\_id}
+  \item Nửa đầu ghi theo spec \textbf{năm}
+  \item \code{ALTER TABLE ... ADD PARTITION FIELD bucket(32, work\_id)}: chỉ đổi metadata
+  \item Nửa sau ghi theo spec \textbf{năm + bucket} vào cùng bảng
+\end{itemize}
+\KeyBox{lakegreen}{39 GB: 425 file cũ giữ nguyên, 8,084 file mới; bảng khớp từng dòng với Silver.}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}[fragile]{Tái lập kết quả}
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\begin{lstlisting}[language=bash]
+make cloud-push && ./scripts/cloud.sh up --trial && make cloud-deploy
+./scripts/providers/gcp/run-silver.sh 39gb
+d39=$(python3 src/skl/ingestion/cohorts.py 39gb | cut -f2)
+SKL_EXECUTORS=4 SKL_SHUFFLE_PARTITIONS=32 \
+  SKL_SILVER_NAMESPACE=silver_39gb \
+  experiments/join_strategy/run.sh "$d39"
+\end{lstlisting}
+{\scriptsize\color{lakegray}Lệnh cho từng thí nghiệm: \code{docs/guides/run-experiments.md}.}
+\column{.41\textwidth}
+\small
+\begin{itemize}
+  \item Cohort khoá trong \code{configs/scale/*.lock.json}
+  \item Mỗi run lưu snapshot ID, cấu hình Spark, plan, metric, checksum trong \code{evidence/<run-id>/}
+  \item Runner xoay vòng thứ tự, chạy tiếp sau khi mất kết nối
+  \item Xem DAG: Spark UI cổng 4040 hoặc History Server (\code{docs/guides/inspect-plans-and-dag.md})
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
 \begin{frame}{Kết luận}
 \small
 \begin{enumerate}\setlength{\itemsep}{3pt}
@@ -616,6 +694,32 @@ Partition evolution & Giữ file cũ, bảng khớp Silver & 2023: 1 file cũ + 
 \KeyBox{lakegray}{\textbf{Hạn chế:} tối đa 4 executor (quota 12 vCPU); 2--3 vòng mỗi biến thể; chưa lọc giá trị bất thường;
 chưa thử storage-partitioned join, decommission executor.}
 \SlideNote{Mã nguồn và báo cáo: \url{https://github.com/caohuythinh2005/scientific-knowledge-lake}}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Phân công và công cụ AI}
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\SlideHeading{Phân công}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.28\linewidth}Y@{}}
+\toprule
+Thành viên & Trách nhiệm chính \\
+\midrule
+Cao Huy Thịnh & GKE, Kubernetes manifest, ingestion, Silver ETL, Gold SQL, dashboard, các bộ stretch, công cụ tiêm lỗi \\\rowline
+Nguyễn Đình Tuấn Minh & Thí nghiệm join, citation join, skew, scale-out, shuffle partition, khôi phục lỗi; EDA; chương kết quả \\\rowline
+Vũ Đức Tâm & Cohort 5 GB, kiểm tra toàn vẹn, thí nghiệm partitioning, cập nhật tăng dần bằng \code{MERGE} \\
+\bottomrule
+\end{tabularx}
+\column{.41\textwidth}
+\SlideHeading{Công cụ AI}
+\small
+\begin{itemize}
+  \item \textbf{Gemini 4 Neon, OpenAI Codex}: bộ code nền ban đầu
+  \item \textbf{Claude Code}: script cohort, kiểm tra toàn vẹn, thí nghiệm Iceberg, chạy thí nghiệm, soạn và dịch báo cáo
+  \item Số liệu lấy từ bằng chứng chạy; nhóm review code và đối chiếu văn bản
+\end{itemize}
+\end{columns}
 \end{frame}
 
 \hidePageNumber

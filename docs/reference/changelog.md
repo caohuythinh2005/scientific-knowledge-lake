@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-14 — Slide additions and analytical findings export
+- Added `experiments/analytics/run.sh`: runs every statement of `sql/queries/*.sql` against `iceberg.gold_<cohort>` in the Trino coordinator pod and writes `experiments/analytics/results/gold_<cohort>/*.tsv` for the report. Listed in `docs/guides/run-experiments.md`.
+- Slides: new frames for the Silver data model and partition layout, how the Bloom filter and partition evolution suites work, reproduction commands, and the work allocation with AI tool usage. "0 orphan keys" is now stated as referential integrity of authorships.
+- Report: chapter 1 names the three dashboard Gold tables and two helper views; chapter 3 adds the open-access status and institution type breakdown from `experiments/eda/results/`.
+
 ## 2026-12-14 — Report translated to Vietnamese
 - `reports/report/` is now written in Vietnamese (`babel` with the `vietnamese` locale); technical terms stay in English and numbers keep the English format, as in the slides. Cover page, preface, chapters 1–8 and the reference notes were translated; the slides were already in Vietnamese and were rebuilt.
 - Removed the leftover local synthetic stretch paragraph and the `reports/figures/bloom_scan.tex` chart (local Trino Bloom scan); the GKE stretch tables remain. The stretch reference now points at `experiments/stretch/results/openalex-summary.md`.

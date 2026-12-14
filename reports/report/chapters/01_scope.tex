@@ -33,6 +33,12 @@ Các topic trích dẫn lẫn nhau thế nào? & \Path{topic_citation_edges}, \P
 \end{tabularx}
 \end{table}
 
+Ngoài mười bảng phân tích trên (\Path{sql/gold/10_*.sql} tới \Path{19_*.sql}), Gold có ba bảng
+dựng sẵn cho dashboard: \Path{citation_bands} (histogram trích dẫn theo nhãn dễ đọc),
+\Path{institution_pairs} và \Path{citation_topic_pairs} (cặp hợp tác và cặp topic kèm tên), cùng
+hai view trung gian \Path{work_institutions} và \Path{work_countries}. Các truy vấn Trino phục vụ
+dashboard nằm trong \Path{sql/queries/}.
+
 Với các thí nghiệm hệ thống, workload đại diện tạo các liên kết work--institution phân biệt,
 join chúng với works và institutions, rồi gom nhóm theo năm xuất bản và quốc gia. Citation
 edge cung cấp góc nhìn phân tích thứ hai trên cùng kho dữ liệu khoa học. Đánh giá kỹ thuật đầy
