@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Part 2: Iceberg partition layout experiment (year vs year + 32 work-ID buckets).
 # Runs one warm-up pair, then REPS measured pairs, alternating the variants so cluster drift
-# affects both equally (docs/experiments-plan.md: warm-up recorded separately, >= 3 measured runs).
+# affects both equally (docs/guides/run-experiments.md: warm-up recorded separately, >= 3 measured runs).
 # Run experiments/partitioning/prepare_05gb.sh first (it writes output/kubernetes/cohort-05gb.env).
 #
 # Usage: experiments/partitioning/run.sh [dataset_id]

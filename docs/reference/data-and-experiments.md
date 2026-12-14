@@ -35,7 +35,7 @@ Catalog: `skl_catalog.<silver_namespace>` (default namespace: `silver`; use sepa
 
 ---
 
-## 3. Gold Iceberg Marts (`sql/ddl/02_gold.sql`)
+## 3. Gold Iceberg Marts (`sql/gold/*.sql`)
 
 Catalog: `skl_catalog.<gold_namespace>` (default namespace: `gold`; served in Trino as `iceberg.gold.*`).
 

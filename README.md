@@ -5,12 +5,15 @@ collaboration, citation structure, and the cost of distributed joins. It turns O
 shards into Apache Iceberg tables with Spark, serves interactive queries through Trino, and presents
 results in Superset.
 
-The [course specification](docs/BDSP_2026_Scientific_Knowledge_Lake_Spec.pdf) defines the project.
-For rapid onboarding and up-to-date technical details, start with the **living system blueprint**
-in [docs/system/INDEX.md](docs/system/INDEX.md) (including
-[cloud cost estimation](docs/system/cloud-cost-estimation.md)). The original
-[architecture](docs/architecture.md), [data model](docs/data-model.md), and
-[experiment protocol](docs/experiments-plan.md) remain available alongside it.
+The project answers Project 4 of the course IT4931 *Big Data Storage and Processing* (HUST,
+2026). Start with the [documentation](docs/README.md): [architecture](docs/architecture/overview.md),
+[data model](docs/architecture/data-model.md), step-by-step guides to
+[rebuild the pipeline](docs/guides/run-pipeline.md) and
+[reproduce the experiments](docs/guides/run-experiments.md), how to
+[inspect plans and the Spark DAG](docs/guides/inspect-plans-and-dag.md), and the
+[results](docs/results/README.md). The report and slides are in [reports/](reports/), and the
+[team contributions](docs/team/contributions.md) and [use of AI tools](docs/team/ai-usage.md)
+are documented.
 
 ## Start the synthetic lab
 
@@ -21,13 +24,14 @@ through Bronze, Silver, and Gold, and verifies the served results.
 
 Open [the local dashboard](http://127.0.0.1:18088/superset/dashboard/scientific-knowledge-lake/).
 The administrator credentials and verification receipt live under `output/lab/`. See the
-[local lab guide](docs/operations/local-lab.md) for access, resource sizing, and lifecycle commands.
+[local lab guide](docs/guides/local-lab.md) for access, resource sizing, and lifecycle commands.
 
 ## Repository map
 
 | Path | Contents |
 | --- | --- |
-| `docs/system/` | Living system reference for engineers & AI agents (flow, codebase map, K8s topology, data/experiments, cloud pricing, changelog) |
+| `docs/` | Architecture, guides, results, team contributions and the maintainer reference |
+| `reports/` | Course report and defense slides (LaTeX sources, figures and PDFs) |
 | `src/skl/ingestion/` | OpenAlex subset planning, immutable Bronze upload, and synthetic generation |
 | `src/skl/etl/`, `src/skl/analytics/`, `src/skl/jobs/` | Spark transformations, Gold analytics, and job orchestration |
 | `sql/ddl/`, `sql/gold/`, `sql/queries/`, `dashboard/superset/` | Silver schema, Gold Spark SQL, Trino queries over `iceberg.serving`, and Superset assets |
@@ -36,9 +40,9 @@ The administrator credentials and verification receipt live under `output/lab/`.
 | `scripts/kubernetes/`, `scripts/lab/`, `scripts/dev/` | Deployment, job submission, workstation setup, and local verification entry points |
 | `configs/`, `experiments/`, `tests/` | Subset recipes, evidence tooling, and automated checks |
 
-The [distributed deployment guide](docs/operations/kubernetes.md) covers the full Kubernetes
-topology and the locked OpenAlex cohort. This workflow remains the basis for scale and recovery
-measurements.
+The [distributed deployment guide](docs/guides/deploy-kubernetes.md) covers the full Kubernetes
+topology, and [Run the OpenAlex pipeline](docs/guides/run-pipeline.md) rebuilds every cohort from
+its lock. This workflow is the basis for the scale and recovery measurements.
 
 ## Cloud deployment & teammate onboarding (GCP GKE)
 
@@ -83,7 +87,7 @@ source output/images.env
 
 Between sessions, pause worker nodes to cut compute cost to ~$0.34/day while preserving all MinIO
 and PostgreSQL data (`make cloud-pause` / `make cloud-resume`), or tear down completely with
-`make cloud-down`. See [docs/system/cloud-cost-estimation.md](docs/system/cloud-cost-estimation.md)
+`make cloud-down`. See [cloud cost](docs/reference/cloud-cost.md)
 for full SKU pricing.
 
 ### Publish Silver and Gold for existing OpenAlex cohorts
@@ -164,5 +168,7 @@ The experiment harness covers [join strategies](experiments/join_strategy/README
 [executor recovery](experiments/fault_tolerance/README.md). Run executor-loss trials on the
 OpenAlex cohorts with `./scripts/providers/gcp/run-fault-tolerance.sh all`.
 Each run pins Iceberg snapshots and records the subset, effective Spark configuration, formatted
-plans, stage DAGs, task metrics, and a deterministic output checksum. The
-[experiment protocol](docs/experiments-plan.md) describes how to compare runs and assemble the report.
+plans, stage DAGs, task metrics, and a deterministic output checksum. [Run the experiments](docs/guides/run-experiments.md) lists every runner and the protocol, and
+[Inspect execution plans and the Spark DAG](docs/guides/inspect-plans-and-dag.md) shows how to read
+the recorded plans, open the live Spark UI, or replay a finished run in the Spark History Server.
+The measured results are summarized in [docs/results](docs/results/README.md).

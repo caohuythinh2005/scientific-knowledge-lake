@@ -52,7 +52,8 @@ key/
 AGENTS.md
 
 # Local documentation
-/docs/
+# Course material is not redistributed; the documentation itself is tracked.
+/docs/*.pdf
 
 # Report working files
 /reports/thong_tin.md

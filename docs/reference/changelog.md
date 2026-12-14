@@ -1,8 +1,15 @@
 # System Changelog (Living Documentation Sync Log)
 
-> **Rule:** Every code, infrastructure, schema, or experiment change that alters system behavior must append a concise dated entry here and update the relevant `docs/system/*.md` file(s).
+> **Rule:** Every code, infrastructure, schema, or experiment change that alters system behavior must append a concise dated entry here and update the relevant document(s) listed in the [maintainer reference](README.md).
 
 ---
+
+## 2026-12-14 — Documentation published and reorganized
+- `docs/` is now tracked; only the course specification PDF stays local (`.gitignore`: `/docs/*.pdf`). The README links that pointed at untracked files now resolve on GitHub.
+- New layout: `docs/README.md` (index), `architecture/` (overview, execution flow, data model, infrastructure), `guides/` (local lab, Kubernetes deployment, OpenAlex pipeline, experiments, plans and DAG), `results/`, `team/`, `reference/` (this changelog, maintainer index with the sync matrix, codebase map, data and experiments contract, cloud cost). `docs/system/` and `docs/operations/` were folded into these folders.
+- New pages: `guides/run-pipeline.md`, `guides/inspect-plans-and-dag.md` (plan files from MinIO, live Spark UI on port 4040, History Server replay with `SKL_KEEP_SPARK_EVENT_LOGS=true`), `results/README.md`, `team/contributions.md` and `team/ai-usage.md` (drafts for the team to confirm). `guides/run-experiments.md` lists every runner.
+- Images shared with the report stay in `reports/figures/` and are linked from the docs. `AGENTS.md` points at `docs/reference/`.
+- Corrected stale statements: Gold runs `sql/gold/*.sql` (not `sql/ddl/02_gold.sql`), and the trial profile is 3 × n2-standard-4 (12 vCPU).
 
 ## 2026-12-13 — Part 3: citation join and wider skew profile
 - Added suite `citation_join` (`experiments/citation_join/run.sh`, `VARIANTS` selects a subset): `work_citations` joined to `works` on both the citing and the cited side, counting citations per topic pair, with `sort_merge`, `shuffle_hash` and `broadcast`. A failed `broadcast` run writes `result.json` with `status: failed` and the error; `experiments/summarize.py` leaves such runs out. Needs a rebuilt Spark image.

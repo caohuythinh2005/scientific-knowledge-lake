@@ -4,7 +4,7 @@ The versioned Superset export includes ten charts, nine datasets, a Trino connec
 a shared publication-year filter. Every dataset is a physical table in `iceberg.serving`, a
 schema of views over one Gold cohort that `scripts/kubernetes/serve.sh <cohort>` maintains. The
 dashboard never reads Silver. Build the Superset image from `infra/images/superset.Dockerfile` to package
-the export as an importable ZIP. The [local lab](../../docs/operations/local-lab.md)
+the export as an importable ZIP. The [local lab](../../docs/guides/local-lab.md)
 imports it during deployment.
 
 After a Gold job completes, open the dashboard for a cohort. Each run serves the cohort,
