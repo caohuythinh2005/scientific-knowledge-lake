@@ -4,11 +4,16 @@
 \begin{enumerate}
   \item Select the project kubeconfig context, deploy the platform and select the locked dataset.
     Use \Path{scripts/kubernetes/submit.py} for ingest, Silver and Gold jobs.
-  \item Run baseline experiments against the matching Silver namespace. Save the dataset ID,
-    snapshot IDs, run IDs and Spark resource settings together.
+  \item Run an experiment with its runner, for example
+    \Path{experiments/citation_join/run.sh <dataset_id>}, setting the Silver namespace, the
+    executor count, the shuffle partitions, \Path{REPS} and \Path{WARMUP_RUNS} in the environment.
+    The shared runner in \Path{experiments/lib/trials.sh} names each Kubernetes Job after its
+    series, round and variant, rotates the variant order and resumes a series after a
+    disconnect without repeating completed Jobs.
   \item Collect \Path{metadata.json}, \Path{spark.json}, formatted plans, \Path{metrics.json}
     and \Path{result.json} for every run. Use \Path{experiments/summarize.py} with the completed
-    baseline run IDs and keep the aggregate checksums alongside the comparison.
+    run IDs and keep the aggregate checksums alongside the comparison. Runs recorded with status
+    \Path{failed}, such as an expected broadcast timeout, are reported separately.
   \item Open the Superset dashboard for the Gold schema and change the publication-year filter.
     Check the corresponding Trino result and capture the dashboard with its cohort context.
 \end{enumerate}
@@ -16,27 +21,59 @@
 \section{Run cross-reference}
 \begin{table}[H]
 \centering
-\caption{Run prefixes observed in the GKE inventory}
+\caption{Run prefixes of the reported measurements}
 \begin{tabularx}{\linewidth}{@{}p{.22\linewidth}YYY@{}}
 \toprule
 Series & Nominal 5 GB & Nominal 20 GB & Main 39 GB \\
 \midrule
 Join strategy & \Path{join5-12112127} & \Path{join20-12120442} & \Path{join39-12120442} \\
-Skew peers & \Path{peers5-12120442} & \Path{peers20-12120442} & \Path{peers39-12120442} \\
+Citation join & \Path{cite5-12131123} & \Path{cite20-12131123}, \Path{cite20bc-12131123} & \Path{cite39-12131123}, \Path{cite39bc-12131123} \\
+Skew profile & \Path{prof5-12131123} & \Path{prof20-12131123} & \Path{prof39-12131123} \\
+Skew peers & \Path{peers5-12120442} & \Path{peers20-12120442} & \Path{peers39b-12121212}, \Path{peersa-12130750} \\
+Salting buckets & --- & \Path{sens20b4-12130750} to \Path{sens20b32-12130750} & --- \\
 Scale-out & \Path{scale5-12111845} & \Path{scale20-12120442} & \Path{scale39-12120442} \\
+Fault recovery & \Path{ft5-12130959} & --- & \Path{ft39-12130959} \\
+Shuffle partitions & --- & --- & \Path{psw39p8-12131836} to \Path{psw39p128-12131836} \\
+Gold & \Path{gold-05gb-71c5d717-1} & \Path{gold-20gb-f52ca8fa-1} & \Path{gold-39gb-fc027033-1} \\
+Stretch suites & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-1213*} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Partitioning measured rounds use prefix \Path{part-12091958-r}. The observed smoke
-fault-recovery pair uses prefix \Path{smoke-160808-ft}. Each run identifies its own data snapshot
-and hardware settings in the evidence. \Placeholder{final evidence export location, source revision
-and dashboard demo recording}.
+Partitioning measured rounds use prefix \Path{part-12091958-r}. The incremental update runs use
+\Path{incr-20gb-merge}, \Path{incr-39gb-merge} and the matching \Path{-gold} runs. Each run
+identifies its own data snapshot and hardware settings in the evidence.
+\Placeholder{final evidence export location, source revision and dashboard demo recording}.
 
-\section{Conclusions and limits}
+\section{Conclusions}
 The lakehouse exposes publication, collaboration, open-access and citation analyses over
-reproducible OpenAlex cohorts. The 5 GB cloud dashboard verifies the serving path, and the
-larger Silver cohorts provide inputs for the systems comparisons. The synthetic runs establish
-that the three stretch implementations produce inspectable outputs. The quantitative systems
-conclusion depends on matching the completed GKE runs to their output checksums, physical
-plans and metrics. \Placeholder{final evidence-backed conclusions for the five systems experiments}.
+reproducible OpenAlex cohorts. Pinned Iceberg snapshots and order-independent checksums make
+every systems comparison verifiable: a faster variant is accepted only when it returns the
+same result. The measurements support five conclusions.
+\begin{itemize}
+  \item \textbf{Join strategy depends on the size of the smaller side.} Broadcasting the institution
+    side, 143,539 rows in about 4 MB of Parquet, saves 12\% at 39 GB by removing one shuffle of the large relation.
+    Broadcasting a works projection with millions of rows is 62\% slower at 5 GB and fails from
+    20 GB on, where a shuffled hash join is 8--11\% faster than sort-merge. Explicit
+    repartitioning duplicates the exchanges that sort-merge already performs.
+  \item \textbf{The platform scales with data.} Four executors run the 39 GB join 3.44 times
+    faster than one, and doubling data and executors together keeps the runtime constant. Small
+    cohorts scale poorly because fixed costs dominate.
+  \item \textbf{Scholarly data are heavily skewed.} The heaviest institution has about 100,000
+    times the median number of links, and the ratio grows with the cohort.
+  \item \textbf{Skew mitigation must be checked in the plan.} AQE did not split the skewed
+    partition while shuffle compression hid its size; without compression it split it and
+    saved 15\% at three times the shuffle volume. Salting with four to eight buckets saved
+    11--29\% across cohorts. Mitigations that add a detection pass or expensive expansion can
+    shorten the longest task and still lengthen the query.
+  \item \textbf{Executor loss costs time, not correctness.} Deleting an executor during the
+    shuffle added 100--119 s to a 66 s query, mostly detection delay and recomputation of lost
+    shuffle output, and all recovered results matched their baselines.
+\end{itemize}
+
+\section{Limits}
+The cluster is limited to 12 vCPU, so scale-out stops at four single-core executors. Cloud
+runtimes vary by about 7\% between days; comparisons are therefore made within one session and
+in rotated order. The peer workload is designed to expose skew and is not an analytical query
+in its own right. Fault recovery was measured for the loss of one executor only, without
+decommissioning or an external shuffle service.

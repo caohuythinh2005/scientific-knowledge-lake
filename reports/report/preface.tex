@@ -9,13 +9,21 @@ distributed join.
 The platform runs Spark on Google Kubernetes Engine. It archives raw shards in MinIO, normalizes
 five OpenAlex entity types and three relationship tables in Iceberg, and exposes ten Gold tables
 through Trino. The locked release-scale cohort contains 355 shards totaling 39.18 GB of compressed
-input. The deployed 5 GB OpenAlex dashboard has ten charts. A Trino check returned 2,361,088
-works with known publication year in that cohort.
+input, with nested 4.21 GB and 19.47 GB cohorts for scale comparisons. The deployed 5 GB OpenAlex
+dashboard has ten charts. A Trino check returned 2,361,088 works with known publication year in
+that cohort.
 
-The GKE job inventory confirms completion of three measured rounds per variant for the selected
-join, skew and scale-out series on the nominal 5 GB, 20 GB and 39 GB cohorts. The quantitative
-comparison within each series remains to be filled from the run artifacts. A separate synthetic
-lab run verifies bounded citation PageRank, HyperLogLog++ and Parquet Bloom filtering.
+All systems comparisons pin Iceberg snapshot IDs, repeat each variant in rotated order and
+check that every variant returns the same aggregate checksum. On the 39 GB cohort with four
+executors, broadcasting the institution table shortens the representative join by 12\%, whereas
+broadcasting either side of a citation join between two multi-million-row relations exceeds the
+300 s broadcast limit; a shuffled hash join is 8\% faster than sort-merge there. Four executors
+run the 39 GB join 3.44 times faster than one (86\% efficiency), and doubling data and executors
+together leaves the runtime unchanged (35.4 s and 35.8 s). On a join dominated by one
+institution with 924,560 links, adaptive skew splitting had no effect until shuffle compression
+was disabled, after which it cut the runtime by 15\%; key salting saved 11--29\% across cohorts
+with four to eight buckets sufficing. Deleting an executor pod during the shuffle added 100--119 s
+to a 66 s query in three paired trials, and every recovered result matched its baseline checksum.
 
 \textbf{Keywords}\enspace OpenAlex, Kubernetes, Spark, Iceberg, distributed joins, data skew,
 query plans, fault tolerance.

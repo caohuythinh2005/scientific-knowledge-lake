@@ -39,8 +39,17 @@ Superset & One deployment with a Trino connection and imported dashboard metadat
 The manifests request 261 GiB of persistent volumes for the standing platform. Actual usable
 object-storage capacity depends on MinIO redundancy and allocated volumes. The local k3d and
 Compose lab provides a reproducible functional check, and the GKE configuration provides the
-cloud execution environment for distributed measurements. Record the observed node pool,
-machine type and per-job pod resources beside the final measurements.
+cloud execution environment for distributed measurements.
+
+\section{Measurement environment}
+All cloud measurements ran on the GKE cluster \Path{skl-gke} in zone \Path{us-central1-a}. Its
+single node pool holds three \Path{n2-standard-4} machines, each with 4 vCPU and 16 GB of memory.
+The project's free-trial quota of 12 vCPU across all regions is fully used by these nodes, so
+the experiments cannot add a fourth machine. Each benchmark runs as one Kubernetes Job whose
+driver pod requests 2 GiB of heap. Every executor pod has one core, a 2 GiB heap and 512 MiB of
+memory overhead, so an executor runs one task at a time. Experiments use one, two or four
+executors, which fit beside the standing MinIO, Trino and Superset services. Dynamic allocation
+is disabled, and the scheduler waits for every requested executor before running a query.
 
 \begin{figure}[H]
 \centering\EvidenceImage{gke-topology.png}{23mm}{68mm}{GKE node and pod inventory for the experiment session}

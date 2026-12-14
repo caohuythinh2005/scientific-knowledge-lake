@@ -2,47 +2,121 @@
 
 \section{Workload and controls}
 The baseline constructs work--institution relationships from Silver authorships, joins them
-to Works and Institutions, and aggregates by publication year and country. Compare variants
-at the same snapshot IDs and pod resource limits. For matched experiments, compare joined
-row counts and the aggregate checksum before interpreting runtime. The repeated runners
-alternate the trial order and run untimed warm-up queries in the same Spark session.
+to Works and Institutions, and aggregates by publication year and country. Every run resolves
+the current Iceberg snapshot of each input, checks that the snapshot carries the expected
+dataset ID and reads the tables at those snapshot IDs, so variants compared days apart read
+identical data. The query returns a single row: the number of output groups, the number of
+joined rows and a checksum, the sum of \texttt{xxhash64} over every output row cast to
+\texttt{decimal(38,0)}. The sum does not depend on row order, so two variants with the same
+checksum produced the same result. The timing window covers only the action that runs the
+query; two untimed warm-up queries run first in the same Spark session, each on a new
+DataFrame so that Spark cannot reuse earlier shuffle output. The repeated runners rotate the
+trial order between rounds and report the median of three rounds unless stated otherwise.
 
 \begin{table}[H]
 \centering
-\caption{The five required systems experiments}
-\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}p{.36\linewidth}Y@{}}
+\caption{Spark settings shared by every benchmark run}
+\begin{tabularx}{\linewidth}{@{}p{.40\linewidth}p{.10\linewidth}Y@{}}
 \toprule
-Experiment & Comparison & Evidence to report \\
+Setting & Value & Purpose \\
 \midrule
-Join strategy & Sort-merge, broadcast of the institution projection, explicit repartition &
-Physical operators, exchanges, elapsed time, shuffle bytes, spill and peak task memory \\
-Skew mitigation & Baseline, adaptive skew split, deterministic key salting &
-Key frequency, final AQE plan, shuffle per task and p95/max task duration \\
-Scale-out & Nested cohorts at 1, 2 and 4 executors &
-Median time, throughput, strong speedup and executor efficiency \\
-Partitioning & Year versus year plus 32 work-ID buckets &
-Files and bytes pruned, small-file counts, shuffle and Trino latency when measured \\
-Fault recovery & Baseline and one active executor pod deletion &
-Loss detection, retried tasks or stages, runtime overhead and matching output \\
+\Path{spark.sql.autoBroadcastJoinThreshold} & $-1$ & Join strategy is chosen only by explicit hints \\
+\Path{spark.sql.join.preferSortMergeJoin} & true & Sort-merge is the unhinted baseline \\
+\Path{spark.sql.adaptive.enabled} & false & Enabled only in the AQE variants \\
+\Path{spark.sql.adaptive.coalescePartitions.enabled} & false & Keeps the task count fixed \\
+\Path{spark.sql.shuffle.partitions} & 32 & About eight tasks per core at four executors \\
+\Path{spark.dynamicAllocation.enabled} & false & Fixed executor count \\
+\Path{spark.scheduler.minRegisteredResourcesRatio} & 1.0 & Waits for every executor before running \\
+\Path{spark.speculation} & false & No duplicate attempts that would hide stragglers \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\begin{table}[H]
+\centering
+\caption{Systems experiments and their variants}
+\begin{tabularx}{\linewidth}{@{}p{.17\linewidth}p{.40\linewidth}Y@{}}
+\toprule
+Experiment & Comparison & Evidence reported \\
+\midrule
+Join strategy & Sort-merge, broadcast of the institution projection, explicit repartition &
+Physical operators, elapsed time, shuffle bytes, spill and peak task memory \\
+Big-table join & Citation edges joined twice to Works: sort-merge, shuffled hash, broadcast &
+Elapsed time, CPU time, executor heap, broadcast failure \\
+Skew profile & Rows per key for six keys & Distinct keys, median, maximum and top keys \\
+Skew mitigation & Sort-merge, AQE skew split with and without shuffle compression, salting of all or only hot keys, broadcast of hot keys &
+Final AQE plan, task median and maximum, shuffle write, CPU time \\
+Salting sensitivity & 4, 8, 16 and 32 salt buckets & Elapsed time and longest task \\
+Scale-out & Nested cohorts at 1, 2 and 4 executors &
+Median time, strong speed-up, efficiency and weak scaling \\
+Shuffle partitions & 8, 16, 32, 64 and 128 partitions at 39 GB & Elapsed time, task count, peak task memory \\
+Partitioning & Year versus year plus 32 work-ID buckets &
+Files and bytes pruned, small-file counts, shuffle and Trino latency \\
+Fault recovery & Paired baseline and deletion of one executor pod during a shuffle &
+Loss detection, failed tasks, stage retries, runtime overhead and matching output \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Join variants}
+The broadcast variant marks the institution projection with a broadcast hint and keeps the
+works--authorship join as sort-merge, so only one join changes. The repartition variant calls
+\texttt{repartition(32, key)} on both inputs before each join. The citation join follows each
+citation edge to the primary topic of the citing and the cited work, so both of its joins
+involve the works table, with 2.4 to 22.7 million rows depending on the cohort. Its
+\texttt{shuffle\_hash} variant hints both works projections, which removes the sort, and its
+broadcast variant hints both. A broadcast failure is recorded as the result of that run rather
+than aborting the series.
+
+\section{Skewed workload and mitigations}
+The representative join is not strongly skewed because its institution side is small. The peer
+workload compares every attributed work with a hash-selected sample of works from the same
+institution, keeping one work in 64, 1,024 or 2,024 for the 5, 20 and 39 GB cohorts. Both sides
+carry the institution key, so an institution with $a$ attributed works and $b$ sampled peers
+produces $a \cdot b$ pairs and the largest institution dominates one reducer. The mitigations are:
+\begin{itemize}
+  \item \textbf{AQE}: adaptive skew join with a 200 KB threshold and a factor of 1.5, deliberately
+    low so that size limits cannot prevent a split, and an advisory size of 128 KB, 512 KB and
+    1 MB for the 5, 20 and 39 GB cohorts. Country lookups are broadcast first so that both join inputs come
+    directly from a shuffle, which AQE requires.
+  \item \textbf{AQE, uncompressed}: the same with \Path{spark.shuffle.compress=false}, to test
+    whether compressed partition sizes hide the skew from AQE.
+  \item \textbf{Salting}: each attributed row receives a salt $\texttt{xxhash64}(\textit{work\_id},
+    7) \bmod k$ and each peer row is replicated $k$ times, one copy per salt, with $k=16$ by
+    default. The seed differs from the sampling hash, whose values are all multiples of the
+    sample size.
+  \item \textbf{Hot-key variants}: institutions holding at least 1\% of all links are found
+    inside the timed query. Only they are salted, or their peers are collected into one list per
+    institution, broadcast and exploded.
+\end{itemize}
+
+\section{Fault injection}
+A background thread polls the Spark REST API every 0.5 s for an active stage of the timed job
+that has started reading shuffle data. It maps a running task to its executor pod through the
+Kubernetes API and deletes that pod with a zero grace period and a UID precondition. The run is
+paired with a baseline started immediately before it; the code rejects a baseline with a
+different dataset, snapshot, partition count or Spark configuration. Detection time is the gap
+between the delete request and the executor-removed event in the Spark event log. A run fails
+by itself if no executor loss was observed or the output differs from the baseline.
 
 \section{Plan interpretation}
 Inspect the final adaptive plan before attributing a speedup to a join policy. A
 \texttt{BroadcastHashJoin} can remove the need to shuffle the large relation at that join
 boundary. An explicit repartition can reproduce exchanges already required by sort-merge.
 For skew, compare the maximum task duration to the median and inspect whether AQE actually
-split partitions. The peer workload pairs works within an institution with sampled peers, so
-large institutions can dominate the work. Spark SQL emits physical plans and stage metrics
-suited to these comparisons \cite{spark}.
+split partitions. Spark SQL emits physical plans and stage metrics suited to these
+comparisons \cite{spark}. Metrics are taken from the stages of the timed job only, which the
+runner labels with its own job group.
 
-Use a fixed cohort to calculate strong scaling, with $S_p=T_1/T_p$ and $E_p=S_p/p$. Use actual
-input bytes or joined rows per executor to identify comparable weak-scaling points. Keep the
-Spark benchmark timing window separate from Kubernetes Job wall time, which can include
-scheduling, executor startup and warm-up.
+Use a fixed cohort to calculate strong scaling, with $S_p=T_1/T_p$ and $E_p=S_p/p$. Weak scaling
+compares cohorts whose input per executor is similar. Keep the Spark benchmark timing window
+separate from Kubernetes Job wall time, which can include scheduling, executor startup and
+warm-up.
 
 \begin{figure}[H]
 \centering\EvidenceImage{spark-dag.png}{28mm}{79mm}{Spark UI stage DAG and final physical plan for the matched join run}
-\caption{Evidence slot for the Spark execution plan and stage boundaries.}
+\caption{Spark UI stage DAG of the 39 GB sort-merge institution join with four executors and
+32 shuffle partitions. Stages 30, 32 and 34 scan the three Iceberg tables, stage 31 aggregates
+the authorships, stages 33 and 35 hold the two sort-merge joins and stages 36--37 the final
+aggregation. The capture is a warm-up execution; timed executions run the same plan.}
 \end{figure}

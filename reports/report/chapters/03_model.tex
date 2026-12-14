@@ -14,15 +14,17 @@ ranking permit nested smaller cohorts for scale experiments \cite{openalex}.
 \toprule
 Cohort & Compressed size & Confirmed state \\
 \midrule
-Nominal 5 GB & \Placeholder{exact lock size} & Bronze, Silver and Gold complete. Cloud dashboard query checked. \\
-Nominal 20 GB & \Placeholder{exact lock size} & Bronze and Silver complete. \Placeholder{Gold run ID or final status}. \\
-Main release cohort & 39.18 GB, 355 shards & Bronze and Silver complete. \Placeholder{Gold run ID or final status}. \\
+Nominal 5 GB & 4.21 GB, 74 shards & Bronze, Silver and Gold complete. Cloud dashboard query checked. \\
+Nominal 20 GB & 19.47 GB, 243 shards & Bronze, Silver and Gold (\Path{gold_20gb}, run \Path{gold-20gb-f52ca8fa-1}, 456 s) complete. \\
+Main release cohort & 39.18 GB, 355 shards & Bronze, Silver and Gold (\Path{gold_39gb}, run \Path{gold-39gb-fc027033-1}, 728 s) complete. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 The main lock contains 95 Works, 35 Authors, 83 Institutions, 6 Topics and 136 Sources shards
-from the October 14, 2026 release. These are file counts. The study interprets trends within
+from the October 14, 2026 release. The 20 GB lock holds 53, 16, 76, 6 and 92 shards of the same
+types and the 5 GB lock 16, 5, 15, 6 and 32. These are file counts. The 39 GB Silver
+\Path{works} table holds 22,707,645 rows and the 20 GB table 11,631,825 rows. The study interprets trends within
 the selected cohort and reports its coverage separately from global OpenAlex counts.
 
 \section{Silver entities and relationships}
