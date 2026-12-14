@@ -27,6 +27,61 @@ types and the 5 GB lock 16, 5, 15, 6 and 32. These are file counts. The 39 GB Si
 \Path{works} table holds 22,707,645 rows and the 20 GB table 11,631,825 rows. The study interprets trends within
 the selected cohort and reports its coverage separately from global OpenAlex counts.
 
+\section{Bronze checks and raw filtering}
+Bronze is a byte-exact, immutable copy of the selected OpenAlex shards; it removes no records.
+Its checks work on whole files and guarantee that every run reads the same input. Records are
+filtered only when Spark reads Bronze and writes Silver. Table~\ref{tab:bronze} lists both
+stages as implemented in \Path{src/skl/ingestion/openalex_downloader.py} and
+\Path{src/skl/etl/bronze_to_silver.py}.
+
+\begin{table}[H]
+\centering
+\caption{File checks on the way into Bronze and record filters on the way into Silver}
+\label{tab:bronze}
+\begin{tabularx}{\linewidth}{@{}L{.55}L{1.45}L{1.0}@{}}
+\toprule
+Step & Rule & Effect \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{File level: OpenAlex release to Bronze}} \\\rowline
+Shard selection & Rank shard keys by \texttt{SHA-256(seed, key)} per entity and take a prefix
+under the byte budget; every entity needs one shard, keys must be unique, lie under the
+release prefix and total at most 60 GB & Reproducible, nested cohorts \\\rowline
+Planning & \texttt{HEAD} each selected object: its size must equal the manifest's content
+length; record its ETag and recheck the manifest ETags & Rejects a release that changed
+during planning \\\rowline
+Download & \texttt{GET} with \texttt{If-Match} on the ETag; the streamed byte count must equal
+the planned size; the SHA-256 is stored as object metadata & Detects truncated or changed
+downloads \\\rowline
+Immutable write & An existing object with another size, ETag or checksum is rejected instead
+of overwritten & Bronze is never silently replaced \\\rowline
+Completion manifest & Written only after all copies succeed; the dataset ID is a hash of the
+lock, and Silver verifies it and reads only the listed paths & No partial or mixed cohort is
+read \\\rowline
+\multicolumn{3}{@{}l}{\textit{Record level: Bronze to Silver}} \\\rowline
+Schema projection & Read JSON Lines with an explicit schema of the needed fields in
+\texttt{FAILFAST} mode & Unused fields dropped; a malformed line stops the job \\\rowline
+ID normalization & IDs must match \texttt{(https://openalex.org/)?X[0-9]+}; anything else
+becomes null, and rows without an entity ID are dropped & Uniform short IDs, no invalid
+keys \\\rowline
+Work deduplication & One record per \texttt{work\_id}; conflicts resolved by the largest
+projected record & Deterministic, unique works \\\rowline
+Dimensions & Full entity records are merged with references embedded in works; a full record
+wins and \texttt{has\_full\_profile} marks the source & Every referenced entity has a row \\\rowline
+Authorships & One row per work, author and institution; rows without author ID dropped,
+duplicates removed & Clean work--author--institution bridge \\\rowline
+Topics & Primary and listed topics; rows without topic ID dropped, highest score kept per
+work and topic & One row per work and topic \\\rowline
+Citations & Cited work must be in the cohort, self-citations and duplicates removed &
+Closed citation graph \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The result is checked on Silver itself: in all three cohorts no authorship refers to a
+missing author, institution or work (Table~\ref{tab:eda-profile}). No filter checks whether a
+value is plausible: Silver keeps publication years such as 1400 or 2050, and the Gold queries
+drop only works without a year. A year-range filter in Gold would remove these outliers.
+
 \section{Silver entities and relationships}
 \begin{figure}[H]
 \centering\SilverDiagram
