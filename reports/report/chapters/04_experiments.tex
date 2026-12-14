@@ -13,9 +13,58 @@ query; two untimed warm-up queries run first in the same Spark session, each on 
 DataFrame so that Spark cannot reuse earlier shuffle output. The repeated runners rotate the
 trial order between rounds and report the median of three rounds unless stated otherwise.
 
+\subsection*{Spark jobs on Kubernetes}\label{sec:spark-jobs}
+Every Spark workload, from Silver ETL to a benchmark, is submitted by
+\Path{scripts/kubernetes/submit.py} as a short-lived Kubernetes Job. Table~\ref{tab:spark-job}
+gives its defaults and the environment variables that override them, and
+Table~\ref{tab:footprint} the resulting resource requests next to the 3.95 vCPU and 12 GiB of
+the standing platform.
+
+\begin{table}[H]
+\centering
+\caption{Spark job defaults}
+\label{tab:spark-job}
+\begin{tabularx}{\linewidth}{@{}L{.6}L{1.4}L{1.0}@{}}
+\toprule
+Setting & Default & Override \\
+\midrule
+Image & \Path{skl/spark}: Spark 3.5.10, PySpark and the \Path{skl} package & \Path{SKL_SPARK_IMAGE} \\\rowline
+Deploy mode & \texttt{client}: the driver runs in the Job pod and Spark creates the executor
+pods & \\\rowline
+Driver & 1 core, 2,048 MiB heap + 512 MiB overhead (2.5 GiB) & \Path{SKL_DRIVER_CORES},
+\Path{SKL_DRIVER_MEMORY_MIB} \\\rowline
+Executors & 2 & \Path{SKL_EXECUTORS} \\\rowline
+Each executor & 1 core, 2,048 MiB heap + 512 MiB overhead (2.5 GiB) & \Path{SKL_EXECUTOR_CORES},
+\Path{SKL_EXECUTOR_MEMORY_MIB} \\\rowline
+Dynamic allocation & Off, so the executor count stays fixed & \\\rowline
+Shuffle partitions & 200; the benchmarks set 32 (Table~\ref{tab:spark-settings}) &
+\Path{SKL_SHUFFLE_PARTITIONS} \\\rowline
+Job retry & \texttt{backoffLimit: 0}: a failed run stops instead of restarting & \\\rowline
+Service account & \Path{skl-spark}, allowed to create and delete pods, services and config
+maps in the namespace & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Resource requests on the 12 vCPU cluster}
+\label{tab:footprint}
+\begin{tabularx}{\linewidth}{@{}L{1.3}N{.9}N{1.0}L{.8}@{}}
+\toprule
+Scenario & Spark requests & Platform + Spark & Fits the cluster \\
+\midrule
+1 executor (scale-out) & 2 vCPU / 5 GiB & 5.95 vCPU / 17 GiB & Yes \\\rowline
+2 executors (default, fault recovery) & 3 vCPU / 7.5 GiB & 6.95 vCPU / 19.5 GiB & Yes \\\rowline
+4 executors (main benchmarks) & 5 vCPU / 12.5 GiB & 8.95 vCPU / 24.5 GiB & Yes, 75\% of the node vCPU \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \begin{table}[H]
 \centering
 \caption{Spark settings shared by every benchmark run}
+\label{tab:spark-settings}
 \begin{tabularx}{\linewidth}{@{}p{.53\linewidth}p{.07\linewidth}Y@{}}
 \toprule
 Setting & Value & Purpose \\

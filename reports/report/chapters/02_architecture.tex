@@ -14,44 +14,95 @@ the input fixed during a comparison. Iceberg tracks the data files and the curre
 snapshot. The REST Catalog uses PostgreSQL for catalog state. MinIO stores table metadata
 and Parquet files \cite{iceberg}.
 
+\begin{table}[H]
+\centering
+\caption{Storage and data settings}
+\label{tab:storage}
+\begin{tabularx}{\linewidth}{@{}L{.7}L{1.3}@{}}
+\toprule
+Setting & Value \\
+\midrule
+Bronze bucket (raw, immutable) & \Path{openalex-raw} \\\rowline
+Lakehouse bucket & \Path{openalex-lakehouse}: Iceberg warehouse under \Path{warehouse/}, run
+evidence under \Path{evidence/} \\\rowline
+MinIO capacity & $4 \times 64$ GiB = 256 GiB of volumes; about 128 GiB usable with MinIO's
+default EC:2 parity on four drives \\\rowline
+Iceberg catalog & REST catalog, state in the PostgreSQL database \Path{iceberg} \\\rowline
+Superset metadata & PostgreSQL database \Path{superset} \\\rowline
+OpenAlex snapshot & Release of October 14, 2026 \\\rowline
+Cohorts & Nominal 5, 20 and 39 GB: 4.21, 19.47 and 39.18 GB compressed in 74, 243 and 355
+shards of five entities (works, authors, institutions, topics, sources) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 Trino uses the Iceberg connector to resolve tables and read Parquet from MinIO. Superset sends
 queries to Trino as users change filters or open charts. The serving path can read published
 tables after the Spark driver has exited \cite{trino}.
 
 \section{Kubernetes deployment}
+All standing services run in the namespace \Path{skl-platform}; Table~\ref{tab:components}
+lists the requests and limits from the manifests in \Path{infra/k8s/}.
+
 \begin{table}[H]
 \centering
-\caption{Configured cloud service topology}
-\begin{tabularx}{\linewidth}{@{}p{.26\linewidth}Y@{}}
+\caption{Standing platform components (always running)}
+\label{tab:components}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{1.1}L{.85}L{2.2}M{.45}M{.8}M{.9}L{1.05}M{.65}@{}}
 \toprule
-Service & Deployment and persistent data \\
+Component & Kind & Image & Pods & CPU req.\ / limit & Memory req.\ / limit & Storage & Port \\
 \midrule
-MinIO & Four StatefulSet pods with a 64 GiB PVC request per pod \\
-PostgreSQL & One pod with a 5 GiB PVC request for Iceberg and Superset metadata \\
-Iceberg REST Catalog & One deployment for catalog requests \\
-Spark & A Kubernetes Job runs the driver and launches the configured executor pods \\
-Trino & One coordinator and two workers in separate deployments \\
-Superset & One deployment with a Trino connection and imported dashboard metadata \\
+MinIO & StatefulSet & \Path{skl/minio} (own build) & 4 & 250m / 2 & 512Mi / 2Gi & $4 \times 64$ GiB PVC & 9000, 9001 \\\rowline
+PostgreSQL & StatefulSet & \Path{postgres:16.9-alpine} & 1 & 100m / 1 & 256Mi / 1Gi & 5 GiB PVC & 5432 \\\rowline
+Iceberg REST Catalog & Deployment & \Path{tabulario/iceberg-rest:1.6.0} & 1 & 100m / 1 & 256Mi / 1Gi & --- & 8181 \\\rowline
+Trino coordinator & Deployment & \Path{trinodb/trino:476} & 1 & 500m / 2 & 3Gi / 3Gi & --- & 8080 \\\rowline
+Trino worker & Deployment & \Path{trinodb/trino:476} & 2 & 1 / 2 & 3Gi / 3Gi & --- & 8080 \\\rowline
+Superset & Deployment & \Path{skl/superset} (own build) & 1 & 250m / 2 & 512Mi / 2Gi & metadata in PostgreSQL & 8088 \\
+\midrule
+\textbf{Total requests} & & & \textbf{10} & \textbf{3.95 vCPU} & \textbf{12 GiB} & \textbf{261 GiB PVC} & \\
+\bottomrule
+\end{tabularx}}
+\end{table}
+
+Every Trino node runs with a 2 GB JVM heap and allows a query 1 GB of memory per node and 4 GB
+in total. All services use the \texttt{ClusterIP} type; users reach Superset, Trino and the
+MinIO console through \texttt{kubectl port-forward}. The local k3d and Compose lab provides a
+reproducible functional check, and the GKE configuration provides the cloud execution
+environment for distributed measurements.
+
+\section{Measurement environment}
+All cloud measurements ran on the GKE cluster in Table~\ref{tab:gke}. The three nodes use the
+project's whole free-trial quota of 12 vCPU across all regions, so the experiments cannot add
+a fourth machine. The Spark job settings and the resource footprint of each experiment are
+given in Section~\ref{sec:spark-jobs}.
+
+\begin{table}[H]
+\centering
+\caption{GKE cluster configuration}
+\label{tab:gke}
+\begin{tabularx}{\linewidth}{@{}L{.62}L{1.13}L{1.25}@{}}
+\toprule
+Setting & Value & Note \\
+\midrule
+Service & Google Kubernetes Engine (Standard), cluster \Path{skl-gke} & \\\rowline
+Location & Zonal, \Path{us-central1-a} & \\\rowline
+Provisioning profile & \Path{scripts/providers/gcp/up.sh} \texttt{-{}-trial} & The script default of
+$4 \times$ \Path{e2-standard-4} exceeds the quota \\\rowline
+Nodes & 3 $\times$ \Path{n2-standard-4} (4 vCPU, 16 GiB each) & On-demand, no Spot VMs \\\rowline
+Total capacity & \textbf{12 vCPU, 48 GiB} & Equal to the \Path{CPUS_ALL_REGIONS} quota \\\rowline
+Boot disk & 80 GiB \Path{pd-standard} per node & \\\rowline
+Default StorageClass & \Path{standard} (\Path{pd-standard}) & Keeps the volumes within the
+250 GB SSD quota \\\rowline
+Node image & Container-Optimized OS with containerd & \Path{regular} release channel \\\rowline
+Namespace & \Path{skl-platform} & \\\rowline
+Cost & About 0.35 USD per day while paused & Estimate printed by \Path{up.sh}; running
+nodes are billed per hour in addition \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The manifests request 261 GiB of persistent volumes for the standing platform. Actual usable
-object-storage capacity depends on MinIO redundancy and allocated volumes. The local k3d and
-Compose lab provides a reproducible functional check, and the GKE configuration provides the
-cloud execution environment for distributed measurements.
-
-\section{Measurement environment}
-All cloud measurements ran on the GKE cluster \Path{skl-gke} in zone \Path{us-central1-a}. Its
-single node pool holds three \Path{n2-standard-4} machines, each with 4 vCPU and 16 GB of memory.
-The project's free-trial quota of 12 vCPU across all regions is fully used by these nodes, so
-the experiments cannot add a fourth machine. Each benchmark runs as one Kubernetes Job whose
-driver pod requests 2 GiB of heap. Every executor pod has one core, a 2 GiB heap and 512 MiB of
-memory overhead, so an executor runs one task at a time. Experiments use one, two or four
-executors, which fit beside the standing MinIO, Trino and Superset services. Dynamic allocation
-is disabled, and the scheduler waits for every requested executor before running a query.
-
 \begin{figure}[H]
 \centering\EvidenceImage{gke-topology.png}{23mm}{68mm}{GKE node and pod inventory for the experiment session}
-\caption{Deployment evidence to attach to the final report.}
+\caption{Node and pod inventory of the GKE cluster during run \texttt{psw39p32-12131836}, December 13, 2026.}
 \end{figure}
