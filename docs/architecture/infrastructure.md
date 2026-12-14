@@ -65,6 +65,8 @@ All internal services are `ClusterIP` (no public LoadBalancers exposed by defaul
 - **Total Memory Requests:** `4×0.5 + 0.25 + 0.25 + 3.0 + 2×3.0 + 0.5` = **`12.0 GiB`**
 - **Total Provisioned PVCs:** `4 × 64 GiB + 5 GiB` = **`261 GiB`** (plus `4 × 80 GiB = 320 GiB` node boot disks = **`581 GiB` total**)
 
+> **MinIO Volume Ownership:** The StatefulSet sets `fsGroup: 1000` with `fsGroupChangePolicy: OnRootMismatch`, so the kubelet changes ownership only when the volume root does not match. Without the policy, every `make cloud-resume` recursively changed the ownership of each object file and kept the MinIO pods in `ContainerCreating` for more than 25 minutes on `pd-standard` disks (over 200,000 files per volume).
+
 > **MinIO Capacity Note:** A 4-pod single-drive-per-pod MinIO StatefulSet uses default erasure parity (`EC:2`), giving roughly **~128 GiB effective usable space** out of 256 GiB nominal. That comfortably fits one 39.18 GB compressed Bronze cohort + Silver/Gold Parquet + evidence. If storing multiple large cohorts simultaneously (e.g., 5 GB + 20 GB + 40 GB + layout copies), expand the `volumeClaimTemplates` storage in `infra/k8s/minio/minio.yaml` (e.g., `128Gi` per pod → `512 GiB` nominal / `~256 GiB` usable) before deploying.
 
 ### Spark Job Footprint (`scripts/kubernetes/submit.py`)
