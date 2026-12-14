@@ -156,6 +156,28 @@ threshold, left every plan unchanged: the final plans contain no skew split, and
 equal the baseline. AQE compares partition sizes in bytes written by the map tasks, and the
 rows of one institution compress well, so the heavy partition did not look large.
 
+How much salting gains depends on how dominant the straggler is. An earlier 39 GB series kept
+only one peer work in 4,096 instead of 2,024 on the same snapshots
+(Table~\ref{tab:peer-density}): the heaviest reducer then ran for 10.2 s of a 49.7 s query,
+and salting, although it cut that task to 2.6 s, saved only 2\%. With the denser sample the
+straggler doubles to 21.0 s and salting saves 11\%. On the 5 GB cohort, a repeat of the series
+one day earlier (\Path{peers5-12111845}) gave 32.3 s for sort-merge and 23.8 s with salting
+($-26\%$), in line with the $-29\%$ above.
+
+\begin{table}[H]
+\centering
+\caption{Peer join on the 39 GB cohort with two peer sampling rates, median of three rounds}
+\label{tab:peer-density}
+\begin{tabularx}{\linewidth}{@{}L{1.5}N{.8}N{.7}N{.7}N{.6}N{.7}@{}}
+\toprule
+Peer sample (run) & Sort-merge & AQE & Salted & Change & Longest task \\
+\midrule
+1 in 4,096 (\Path{peers39-12120442}) & 49.7 s & 50.4 s & 48.5 s & $-2\%$ & 10.2 to 2.6 s \\\rowline
+1 in 2,024 (\Path{peers39b-12121212}) & 65.1 s & 64.7 s & 58.0 s & $-11\%$ & 21.0 to 5.1 s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \begin{table}[H]
 \centering
 \caption{All skew variants on the 39 GB cohort in one session (runs \texttt{peersa-12130750})}

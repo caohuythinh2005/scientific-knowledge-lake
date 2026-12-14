@@ -1,9 +1,11 @@
 \documentclass[t,aspectratio=169,11pt]{beamer}
 \usepackage{fontspec}
 \setsansfont{Latin Modern Sans}
-\usepackage{booktabs,tabularx}
+\setmonofont[Scale=0.95]{Latin Modern Mono}
+\usepackage{booktabs,tabularx,array,colortbl}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage{listings}
 \def\slideContentLeftMargin{.65cm}
 \def\slideContentRightMargin{.65cm}
 \def\hustHeaderHeight{1.26cm}
@@ -18,199 +20,602 @@
 \renewcommand{\hustSubtitleAlign}{\alignLeft}
 \renewcommand{\hustAuthorAlign}{\alignLeft}
 \renewcommand{\hustInstAlign}{\alignLeft}
+\renewcommand{\hustTeamLabel}{Nhóm thực hiện}
 \setbeamerfont{frametitle}{size=\large,series=\bfseries}
 \setbeamercolor{structure}{fg=lakeblue}
 \setbeamerfont{footnote}{size=\scriptsize}
 \setbeamertemplate{itemize items}[circle]
+\setlength{\leftmargini}{1.1em}
+
+% ---- Slide helpers ----
+\definecolor{lakeorange}{HTML}{C8611A}
+\definecolor{lakegray}{HTML}{6B6B6B}
 \newcommand{\SlideNote}[1]{\par\vspace{.35em}{\scriptsize\color{black!72}#1}}
 \newcommand{\SlideHeading}[1]{\textcolor{lakeblue}{\textbf{#1}}\par\smallskip}
+\newcommand{\code}[1]{\texttt{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcommand{\rowline}{\arrayrulecolor{black!18}\specialrule{.4pt}{1.5pt}{1.5pt}\arrayrulecolor{black}}
+% \KeyBox{color}{text}: light rounded box spanning the column
+\newlength{\keyboxwd}
+\newcommand{\KeyBox}[2]{\par\setlength{\keyboxwd}{\linewidth}\addtolength{\keyboxwd}{-10pt}%
+  \begin{tikzpicture}\node[draw=#1!70!black,fill=#1!10,rounded corners=3pt,inner sep=4pt,
+  text width=\keyboxwd,align=left]{#2};\end{tikzpicture}\par}
+\newcommand{\Badge}[2]{\tikz[baseline=(b.base)]\node[fill=#1!15,text=#1!75!black,rounded corners=2pt,
+  inner sep=2pt,font=\scriptsize\bfseries](b){#2};}
+\newcommand{\Pass}{\Badge{lakegreen}{ĐẠT}}
+\tikzset{
+  sbox/.style={draw=lakeblue,fill=lakepaleblue,rounded corners=2pt,align=center,font=\scriptsize,
+    inner sep=3pt,minimum height=.62cm},
+  obox/.style={sbox,draw=lakeorange,fill=lakeorange!10},
+  gbox/.style={sbox,draw=lakegreen,fill=lakegreen!10},
+  sflow/.style={-{Stealth[length=1.8mm]},thick,draw=lakeblue},
+}
+\lstset{basicstyle=\ttfamily\scriptsize,keywordstyle=\color{lakeblue}\bfseries,
+  commentstyle=\color{lakegray}\itshape,stringstyle=\color{lakegreen},backgroundcolor=\color{lakepaleblue!60},
+  frame=single,rulecolor=\color{lakeblue!30},framesep=2pt,xleftmargin=3pt,xrightmargin=3pt,
+  showstringspaces=false,escapeinside={(*}{*)},columns=fullflexible,keepspaces=true,breaklines=true,aboveskip=2pt,belowskip=2pt}
+
 \title{\ProjectTitle}
-\subtitle{\ProjectSubtitle}
+\subtitle{Phân tích dữ liệu khoa học quy mô lớn trên Lakehouse}
 \author{\texorpdfstring{\StudentAuthorLines}{\StudentAuthors}}
-\institute{\CourseName\enspace \CourseClass\\Instructor:\enspace \Instructor}
+\institute{\OfficialCourseName\enspace(\CourseClass)\\GVHD:\enspace \Instructor}
 \hypersetup{pdfauthor={\StudentAuthors}}
 \begin{document}
 \husttitlepage
 \showPageNumber
 
-\begin{frame}{Research question}
-\large How can distributed joins turn OpenAlex metadata into useful evidence about
-publication trends, collaboration and citations?
-\vspace{.55cm}
+%======================================================================
+\begin{frame}{Nội dung}
 \begin{columns}[T,onlytextwidth]
 \column{.47\textwidth}
-\SlideHeading{Analytical workload}
-\normalsize Works, authorships and institutions form a three-table join for research output by country.
-Directed citation edges support topic-to-topic analysis.
+\begin{enumerate}\setlength{\itemsep}{6pt}
+  \item Bài toán và dữ liệu OpenAlex
+  \item Kiến trúc Lakehouse trên Kubernetes
+  \item Phương pháp đo
+  \item Chiến lược join
+  \item Data skew và cách xử lý
+\end{enumerate}
 \column{.47\textwidth}
-\SlideHeading{Systems evaluation}
-\normalsize The five required experiments evaluate join strategy, skew, scale, partitioning and
-executor recovery. Spark physical plans connect the results to execution behavior.
+\begin{enumerate}\setcounter{enumi}{5}\setlength{\itemsep}{6pt}
+  \item Scale-out và số shuffle partition
+  \item Partitioning bảng
+  \item Cập nhật tăng dần và khôi phục lỗi
+  \item Thí nghiệm mở rộng (stretch)
+  \item Kết luận
+\end{enumerate}
 \end{columns}
-\SlideNote{Source: Big Data Storage and Processing capstone brief, Project 4.}
 \end{frame}
 
-\begin{frame}{Lakehouse architecture on Kubernetes}
+%======================================================================
+\begin{frame}{Bài toán}
+\KeyBox{lakeblue}{\textbf{Câu hỏi:} làm thế nào để một nền tảng phân tán xử lý hiệu quả hàng chục GB siêu dữ liệu
+khoa học, để trả lời câu hỏi về xu hướng nghiên cứu, hợp tác và trích dẫn?}
+\medskip
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\SlideHeading{Yêu cầu của môn học}
+\small
+\begin{itemize}
+  \item Tập con OpenAlex tái lập được, 20--60 GB
+  \item Bảng làm sạch cho ít nhất 3 loại thực thể
+  \item Join lớn bằng Spark, truy vấn tương tác, dashboard
+  \item Thí nghiệm: chiến lược join, skew, partitioning, scale-out, khôi phục khi mất executor
+\end{itemize}
+\column{.48\textwidth}
+\SlideHeading{Câu hỏi phân tích (bảng Gold)}
+\small
+\begin{itemize}
+  \item Số công bố thay đổi theo năm và chủ đề ra sao?
+  \item Trích dẫn phân bố thế nào?
+  \item Viện và quốc gia nào công bố, hợp tác nhiều?
+  \item Tỉ lệ open access thay đổi ra sao?
+  \item Các chủ đề trích dẫn lẫn nhau thế nào?
+\end{itemize}
+\end{columns}
+\SlideNote{Nguồn: đề bài Big Data Storage and Processing, Project 4.}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Dữ liệu: OpenAlex, bản phát hành 14/10/2026}
+\begin{columns}[T,onlytextwidth]
+\column{.5\textwidth}
+\footnotesize
+\begin{itemize}
+  \item Danh mục mở về hệ thống nghiên cứu, giấy phép \textbf{CC0}
+  \item Bucket công khai \code{s3://openalex}, file \textbf{JSON Lines nén gzip}
+  \item 5 loại thực thể: works, authors, institutions, topics, sources
+  \item Works chứa sẵn tác giả, viện, chủ đề và danh sách trích dẫn
+\end{itemize}
+\KeyBox{lakeorange}{\textbf{Chọn mẫu tái lập:} xếp file theo \code{SHA-256(seed, key)}, lấy đến hết ngân sách byte
+(85\% works, 12\% authors, 1\% mỗi loại còn lại). Bộ nhỏ nằm trọn trong bộ lớn.}
+\column{.46\textwidth}
+\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Cohort & Nén & Số file & Works \\
+\midrule
+5 GB & 4.21 GB & 74 & 2.43 M \\
+20 GB & 19.47 GB & 243 & 11.63 M \\
+39 GB & 39.18 GB & 355 & 22.71 M \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{tabular}{@{}lr@{}}
+\toprule
+Bảng Silver (39 GB) & Số dòng \\
+\midrule
+authors & 23.3 M \\
+institutions & 143,539 \\
+work\_authorships & 54.9 M \\
+work\_topics & 61.6 M \\
+work\_citations & 9.3 M \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Khám phá dữ liệu (EDA) trên Silver}
+\begin{columns}[T,onlytextwidth]
+\column{.56\textwidth}
+\centering\includegraphics[width=\linewidth]{../figures/eda-years.png}
+\par{\scriptsize\color{lakegray}Tỉ lệ số bài theo năm của 3 cohort gần như trùng nhau.}
+\column{.41\textwidth}
+\small
+\begin{itemize}
+  \item 3 cohort cùng hình dạng phân bố: bộ nhỏ là mẫu thu nhỏ của bộ lớn
+  \item 50\% bài open access, 1/3 bài không có DOI
+  \item Trích dẫn rất lệch: 74\% bài chưa được trích dẫn, nhiều nhất 109,519
+  \item 2.6--2.8 tác giả mỗi bài, nhiều nhất 4,097
+  \item Năm xuất bản bẩn: 1400 đến 2050
+  \item \textbf{0} khoá mồ côi
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Kiến trúc Lakehouse trên Kubernetes}
 \centering
 \ArchitectureDiagram
-\par\vspace{.55cm}
+\par\vspace{.45cm}
 \begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\raggedright\SlideHeading{Batch processing}
-Spark runs driver and executor pods and publishes Silver and Gold Iceberg snapshots.
-\column{.47\textwidth}
-\raggedright\SlideHeading{Interactive serving}
-Trino reads Parquet from MinIO. Superset queries Trino to render the dashboard.
+\column{.31\textwidth}
+\raggedright\SlideHeading{Bronze}
+\small Bản sao nguyên byte của các file đã chọn, không bao giờ ghi đè.
+\column{.31\textwidth}
+\raggedright\SlideHeading{Silver}
+\small 8 bảng Iceberg đã chuẩn hoá, bỏ trùng, nối quan hệ trong cohort.
+\column{.31\textwidth}
+\raggedright\SlideHeading{Gold và phục vụ}
+\small 10 bảng phân tích; Trino đọc Parquet từ MinIO, Superset vẽ dashboard.
 \end{columns}
 \end{frame}
 
-\begin{frame}{Reproducible OpenAlex cohorts}
+%======================================================================
+\begin{frame}{Triển khai trên Google Kubernetes Engine}
 \begin{columns}[T,onlytextwidth]
-\column{.43\textwidth}
-\SlideHeading{Main locked cohort}
-{\LARGE\bfseries\color{lakeblue}39.18 GB}\par
-Compressed input, 355 shards\par\medskip
-Snapshot release October 14, 2026. The lock records object keys, sizes and ETags.
-\column{.52\textwidth}
-\SlideHeading{Selection and scale comparisons}
+\column{.56\textwidth}
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Thành phần & Image & Pod & CPU & RAM \\
+\midrule
+MinIO & \code{skl/minio} & 4 & 250m & 512Mi \\
+PostgreSQL & \code{postgres:16.9} & 1 & 100m & 256Mi \\
+Iceberg REST & \code{iceberg-rest:1.6.0} & 1 & 100m & 256Mi \\
+Trino coordinator & \code{trino:476} & 1 & 500m & 3Gi \\
+Trino worker & \code{trino:476} & 2 & 1 & 3Gi \\
+Superset & \code{skl/superset} & 1 & 250m & 512Mi \\
+\midrule
+\textbf{Tổng (request)} & & \textbf{10} & \textbf{3.95} & \textbf{12 GiB} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip 261 GiB PVC; MinIO $4\times64$ GiB, khoảng 128 GiB dùng được (EC:2).
+\column{.40\textwidth}
+\small
+\SlideHeading{Cluster \code{skl-gke}}
 \begin{itemize}
-  \item Hash-rank shard keys within each entity using a fixed seed.
-  \item Keep prefixes under the byte budget. Works receives 85\% of the target.
-  \item Use nested nominal 5 GB, 20 GB and 39 GB cohorts from the same release.
+  \item $3\times$ \code{n2-standard-4}: \textbf{12 vCPU, 48 GiB}
+  \item Bằng đúng quota 12 vCPU, không thêm được node
+\end{itemize}
+\SlideHeading{Spark job}
+\begin{itemize}
+  \item Mỗi lần chạy là một Kubernetes Job; driver trong pod của Job
+  \item Executor: 1 core, 2 GiB heap + 512 MiB
+  \item 4 executor dùng khoảng 75\% vCPU
 \end{itemize}
 \end{columns}
-\SlideNote{Source: OpenAlex subset recipe and checked-in lock. Sizes are compressed.}
 \end{frame}
 
-\begin{frame}{Silver table relationships}
+%======================================================================
+\begin{frame}{Bronze và Silver: kiểm tra và lọc dữ liệu thô}
 \begin{columns}[T,onlytextwidth]
-\column{.67\textwidth}
-\centering\resizebox{\linewidth}{!}{\SilverDiagram}
-\column{.30\textwidth}
-\SlideHeading{Join design}
-Five entity tables and three relationship tables.
-\medskip\par
-Stable IDs connect authors and institutions to works.
-\medskip\par
-Citation edges keep both endpoints in the selected cohort.
+\column{.47\textwidth}
+\SlideHeading{OpenAlex $\rightarrow$ Bronze (mức file)}
+\small
+\begin{itemize}
+  \item Kích thước khớp manifest, ghi lại ETag
+  \item Tải với \code{If-Match}, đếm đủ byte, lưu SHA-256
+  \item Không ghi đè file đã có
+  \item Manifest hoàn tất chỉ ghi khi tải xong; Silver chỉ đọc file trong manifest
+\end{itemize}
+\column{.49\textwidth}
+\SlideHeading{Bronze $\rightarrow$ Silver (mức bản ghi)}
+\small
+\begin{itemize}
+  \item Schema tường minh, chế độ \code{FAILFAST}
+  \item Chuẩn hoá ID (\code{W123}); ID sai thì bỏ dòng
+  \item Mỗi \code{work\_id} giữ một bản ghi
+  \item Thực thể thiếu hồ sơ lấy từ tham chiếu trong works
+  \item Citation chỉ giữ cạnh trong cohort, bỏ tự trích dẫn
+\end{itemize}
 \end{columns}
-\SlideNote{Source: Silver Iceberg DDL and Bronze-to-Silver normalization.}
+\medskip
+\KeyBox{lakegray}{Kết quả: 0 khoá mồ côi ở cả 3 cohort. Chưa lọc giá trị vô lý (năm 1400, 2050).}
 \end{frame}
 
-\begin{frame}{Cloud dashboard on the 5 GB OpenAlex cohort}
+%======================================================================
+\begin{frame}{Gold và dashboard Superset}
 \begin{columns}[T,onlytextwidth]
 \column{.60\textwidth}
-\centering\EvidenceImage{cloud-dashboard.png}{22mm}{47mm}{Cloud Superset screenshot with the publication-year filter applied}
+\centering\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{../figures/cloud-dashboard.png}
 \column{.36\textwidth}
-\SlideHeading{Published serving check}
-\textbf{2,361,088} works with known publication year.
-\medskip\par
-Ten charts cover publications, citations, collaboration, topics and open access.
+\small
+\begin{itemize}
+  \item 10 bảng Gold: công bố theo chủ đề, trích dẫn, đầu ra và hợp tác theo viện, quốc gia, open access, mạng trích dẫn
+  \item Gold đọc Silver tại snapshot cố định
+  \item Dựng Gold: 259 / 456 / 728 s cho 5 / 20 / 39 GB
+  \item Ảnh: dashboard trên GKE, cohort 39 GB
+\end{itemize}
 \end{columns}
-\SlideNote{Source: Verified GKE Superset and Trino query against gold\_05gb.}
 \end{frame}
 
-\begin{frame}{Match inputs before comparing Spark joins}
+%======================================================================
+\begin{frame}{Phương pháp đo}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\SlideHeading{Workload đại diện}
+\small Liên kết bài--viện, nối works rồi institutions, gom nhóm theo năm và quốc gia.
+\par\medskip
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  \node[sbox,minimum width=2.4cm] (a) at (0,0) {work\_authorships};
+  \node[sbox,minimum width=2.4cm] (w) at (0,-.85) {works};
+  \node[sbox,minimum width=2.4cm] (i) at (0,-1.7) {institutions};
+  \node[obox] (j1) at (2.75,-.42) {Join 1\\\code{work\_id}};
+  \node[obox] (j2) at (5.0,-1.06) {Join 2\\\code{institution\_id}};
+  \node[gbox] (g) at (7.2,-1.06) {Group by\\năm, quốc gia};
+  \draw[sflow](a.east)--(j1); \draw[sflow](w.east)--(j1); \draw[sflow](j1)--(j2); \draw[sflow](i.east)--(j2); \draw[sflow](j2)--(g);
+\end{tikzpicture}}
+\column{.49\textwidth}
+\SlideHeading{Kiểm soát}
+\small
+\begin{itemize}
+  \item Ghim snapshot Iceberg theo \code{dataset-id}
+  \item Checksum = tổng \code{xxhash64} mọi dòng kết quả
+  \item 2 lần warm-up không tính giờ; chỉ đo action truy vấn
+  \item 3 vòng, đổi thứ tự biến thể, lấy trung vị
+  \item AQE và broadcast tự động tắt, trừ biến thể cần
+  \item 32 shuffle partition; số executor cố định
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Join bảng lớn với bảng nhỏ: broadcast thắng}
+\begin{columns}[T,onlytextwidth]
+\column{.56\textwidth}
+\centering\includegraphics[width=\linewidth]{../figures/slides/join.png}
+\par{\scriptsize\color{lakegray}4 executor, trung vị 3 vòng, cùng checksum.}
+\column{.41\textwidth}
+\small
+\begin{itemize}
+  \item Broadcast bảng institutions (143,539 dòng): nhanh hơn \textbf{4\% / 8\% / 12\%}
+  \item Lợi ích tăng theo dữ liệu: phía nhỏ giữ nguyên, shuffle tránh được lớn dần
+  \item 39 GB: shuffle read 1.16 $\rightarrow$ 0.97 GB, CPU 114 $\rightarrow$ 98 s
+  \item Repartition không giúp: sort-merge vốn đã hash-partition theo khoá
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}[fragile]{Physical plan và Spark UI}
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+{\scriptsize\textbf{Sort-merge (rút gọn)}}
+\begin{lstlisting}
+SortMergeJoin Inner       join 2: institution_id
+:- Sort <- Exchange       shuffle
+:  +- SortMergeJoin Inner join 1: work_id
++- Sort <- Exchange       shuffle institutions
+\end{lstlisting}
+{\scriptsize\textbf{Broadcast (rút gọn)}}
+\begin{lstlisting}
+BroadcastHashJoin Inner BuildRight
+:- SortMergeJoin Inner    (*join 1 giữ nguyên*)
++- BroadcastExchange      (*gửi institutions*)
+\end{lstlisting}
+\small Join 2: \textbf{2 Exchange + 2 Sort} được thay bằng \textbf{1 BroadcastExchange}.
+\column{.49\textwidth}
+\centering\includegraphics[width=\linewidth]{../figures/spark-dag.png}
+\par{\scriptsize\color{lakegray}Spark UI, join sort-merge 39 GB: 8 stage, mỗi ranh giới là một Exchange.}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Join hai bảng lớn: broadcast thất bại}
+\begin{columns}[T,onlytextwidth]
+\column{.56\textwidth}
+\centering\includegraphics[width=\linewidth]{../figures/slides/cite.png}
+\par{\scriptsize\color{lakegray}Cạnh trích dẫn join hai lần với works.}
+\column{.41\textwidth}
+\small
+\begin{itemize}
+  \item 5 GB: broadcast chạy được nhưng chậm hơn 62\%
+  \item Từ 20 GB: \code{Could not execute broadcast in 300 secs}
+  \item Shuffled hash nhanh hơn sort-merge 11\% / 8\% (20 / 39 GB): băm thay vì sắp xếp
+\end{itemize}
+\KeyBox{lakeorange}{Broadcast chỉ hợp khi \textbf{một phía nhỏ}.}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Dữ liệu lệch đến mức nào? (39 GB)}
 \begin{columns}[T,onlytextwidth]
 \column{.55\textwidth}
-\SlideHeading{Join variants}
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Khoá (đếm gì) & Số khoá & Trung vị & Lớn nhất \\
+\midrule
+Tác giả (số bài) & 17.9 M & 1 & 178,958 \\
+Viện (liên kết bài) & 91,495 & 9 & 924,560 \\
+Chủ đề (số bài) & 4,430 & 8,600 & 1,989,836 \\
+Năm (số bài) & 457 & 104 & 2,086,474 \\
+Bài (số tác giả) & --- & 2 & 4,097 \\
+Bài được trích & 2.48 M & 2 & 60,366 \\
+\bottomrule
+\end{tabular}
+\column{.41\textwidth}
+\small
 \begin{itemize}
-  \item Sort-merge on the matched inputs.
-  \item Broadcast the institution projection.
-  \item Repartition explicitly before joining.
+  \item Cả 6 khoá đều có đuôi dài
+  \item Viện lớn nhất gấp khoảng \textbf{100,000 lần} trung vị
+  \item Tỉ lệ tăng theo dữ liệu: 36,000 $\rightarrow$ 91,000 $\rightarrow$ 103,000
 \end{itemize}
-Pin Silver snapshot IDs and compare row counts and checksum before timing.
+\end{columns}
+\medskip
+\KeyBox{lakeorange}{Join đại diện không bị skew nặng vì phía viện nhỏ $\Rightarrow$ cần \textbf{peer join}: cả hai phía đều mang khoá viện.}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Peer join: tạo skew thật và vì sao phải lấy mẫu}
+\begin{columns}[T,onlytextwidth]
+\column{.48\textwidth}
+\small
+\textbf{Peer join:} ghép mỗi bài với các bài \textbf{cùng viện}.
+\par\smallskip
+Ví dụ: viện A có 6 bài $\Rightarrow$ $6\times6=36$ cặp; viện B có 2 bài $\Rightarrow$ 4 cặp.
+Mỗi viện do \textbf{một task} xử lý, nên task của A làm gấp 9 lần và các task khác phải chờ.
+\par\smallskip
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \i in {0,...,5} \fill[lakeblue!75] (\i*.3,0) rectangle ++(.24,.24);
+  \node[left] at (0,.12) {A};
+  \foreach \i in {0,1} \fill[lakeorange!80] (\i*.3,-.42) rectangle ++(.24,.24);
+  \node[left] at (0,-.3) {B};
+  \node[right,lakegray] at (2.1,.12) {36 cặp: task chậm (straggler)};
+  \node[right,lakegray] at (2.1,-.3) {4 cặp: xong ngay};
+\end{tikzpicture}
+\column{.48\textwidth}
+\small
+\textbf{Thực tế:} viện lớn nhất có khoảng 924 nghìn liên kết $\Rightarrow$ 850 tỉ cặp nếu ghép đủ.
+\par\smallskip
+\textbf{Lấy mẫu phía peer:} chỉ giữ khoảng $1/N$ số bài, chọn cố định theo hash:
+\par{\centering\code{pmod(xxhash64(work\_id), N) == 0}\par}
+\begin{itemize}
+  \item $N$ = 64 / 1,024 / 2,024 cho 5 / 20 / 39 GB
+  \item 39 GB: viện lớn nhất còn khoảng 455 peer, cỡ 420 triệu cặp trong một task
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Ba cách xử lý skew trên peer join}
+\begin{columns}[T,onlytextwidth]
+\column{.54\textwidth}
+\centering\includegraphics[width=\linewidth]{../figures/slides/peers.png}
+\column{.43\textwidth}
+\small
+\begin{itemize}
+  \item \textbf{Salting 16 bucket:} nhanh hơn \textbf{29\% / 21\% / 11\%}
+  \item 39 GB: task chậm nhất 21.0 $\rightarrow$ 5.1 s
+  \item \textbf{AQE} (ngưỡng 200 KB) không tách partition nào
+\end{itemize}
+\KeyBox{lakegray}{AQE đo kích thước partition theo \textbf{byte đã nén}; dòng của một viện nén rất tốt nên partition nặng trông không lớn.}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}[fragile]{Salting trong code}
+\begin{columns}[T,onlytextwidth]
+\column{.56\textwidth}
+\begin{lstlisting}[language=Python]
+k = 16
+(*\textit{\color{lakegray}\# phía lớn: mỗi dòng nhận 1 salt cố định theo hash}*)
+attributed = attributed.withColumn("salt",
+    F.pmod(F.xxhash64("work_id", F.lit(7)), F.lit(k)))
+(*\textit{\color{lakegray}\# phía peer: nhân bản k lần, mỗi bản một salt}*)
+peers = peers.withColumn("salt",
+    F.explode(F.sequence(F.lit(0), F.lit(k - 1))))
+(*\textit{\color{lakegray}\# join theo (viện, salt) thay vì chỉ theo viện}*)
+pairs = attributed.join(peers, ["institution_id", "salt"])
+\end{lstlisting}
 \column{.40\textwidth}
-\centering\EvidenceImage{spark-dag.png}{19mm}{36mm}{Spark stage DAG and final adaptive plan}
-\end{columns}
-\smallskip
-\Placeholder{median runtime, shuffle bytes and peak task memory for each variant}
-\SlideNote{Source: Join-strategy protocol and GKE job inventory.}
-\end{frame}
-
-\begin{frame}{Skew mitigation and executor scale-out}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\SlideHeading{Skew}
-Compare baseline, AQE partition splitting and deterministic key salting on the institution peer workload.
-\medskip\par
-\Placeholder{heavy-key frequency, p95 task time and AQE split evidence}
-\column{.47\textwidth}
-\SlideHeading{Scale-out}
-Run each cohort at 1, 2 and 4 executors. Calculate strong speedup within each cohort.
-\medskip\par
-\Placeholder{median runtime, throughput and executor efficiency}
-\end{columns}
-\vspace{.35cm}
-\SlideNote{GKE inventory records nine measured jobs per selected series and cohort.}
-\end{frame}
-
-\begin{frame}{Partition pruning and executor recovery}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\SlideHeading{Partition layout}
-Compare year partitions with year plus work-ID buckets. Measure input bytes, shuffle and small-file counts.
-\medskip\par
-\Placeholder{file counts, bytes pruned and join cost}
-\column{.47\textwidth}
-\SlideHeading{Fault injection}
-Delete an active executor during shuffle. Compare the recovered output with the baseline.
-\medskip\par
-\Placeholder{loss detection, retries, runtime overhead and checksum}
-\end{columns}
-\vspace{.35cm}
-\SlideNote{GKE inventory records six layout runs and one baseline/recovery smoke pair.}
-\end{frame}
-
-\begin{frame}{Bloom filtering reduced local physical input}
-\begin{columns}[T,onlytextwidth]
-\column{.60\textwidth}
-\centering\resizebox{\linewidth}{!}{\input{../figures/bloom_scan}}
-\column{.35\textwidth}
-\SlideHeading{Same query result}
-Trino ran the equality lookup on the same Iceberg snapshot with its Parquet Bloom reader disabled and enabled.
-\medskip\par
-About \textbf{87.5\% less physical input} in this synthetic lab run.
-\end{columns}
-\SlideNote{Source: Stretch experiment smoke evidence on 16,000 synthetic works, Trino 476.}
-\end{frame}
-
-\begin{frame}{Local PageRank and approximate counting checks}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\SlideHeading{Bounded citation PageRank}
-\textbf{400} vertices and \textbf{1,605} directed edges. Rank mass summed to approximately 1 after 10 iterations.
-\medskip\par
-The induced graph contains works ranked by incoming cohort citations.
-\column{.47\textwidth}
-\SlideHeading{HyperLogLog++}
-For 2023, estimated \textbf{608} distinct authors against an exact \textbf{600}, for a relative error of \textbf{1.33\%}.
-\end{columns}
-\vspace{.35cm}
-\Placeholder{matching stretch results on OpenAlex}
-\SlideNote{Source: Stretch experiment smoke evidence on the local synthetic cohort.}
-\end{frame}
-
-\begin{frame}{Evidence for the final assessment}
-\begin{columns}[T,onlytextwidth]
-\column{.47\textwidth}
-\SlideHeading{Verified so far}
+\small
 \begin{itemize}
-  \item Main cohort locked at 39.18 GB.
-  \item Silver processing completed for the 20 GB and 39 GB cohorts.
-  \item Cloud dashboard checked against the 5 GB Gold cohort.
-\end{itemize}
-\column{.47\textwidth}
-\SlideHeading{Complete from run artifacts}
-\begin{itemize}
-  \item Attach matched physical plans and quantitative comparisons.
-  \item Attach GKE topology and dashboard screenshots.
-  \item Verify and record Gold publication for the larger cohorts when available.
+  \item Khoá nóng chia thành $k$ phần cho $k$ task
+  \item Kết quả không đổi: mỗi dòng vẫn gặp đủ mọi peer đúng một lần
+  \item Cái giá: phía peer lớn gấp $k$ lần
+  \item Biến thể hot key: chỉ salt viện chiếm $\geq 1\%$ liên kết
 \end{itemize}
 \end{columns}
-\smallskip
-\Placeholder{final systems conclusion supported by the five comparisons}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Mọi biến thể trên 39 GB (cùng một phiên)}
+\centering\includegraphics[width=.74\linewidth]{../figures/slides/skew39.png}
+\par\raggedright\small
+\begin{itemize}
+  \item \textbf{AQE khi tắt nén shuffle} mới thấy skew: \code{SortMergeJoin(skew=true)}, nhanh hơn 15\%, nhưng shuffle write gấp 3.2 lần
+  \item \textbf{Chỉ xử lý key nóng}: task chậm ngắn nhất, nhưng tìm key nóng tốn thêm 13 s và CPU gấp 1.7 lần
+\end{itemize}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Khi nào salting có lợi?}
+\begin{columns}[T,onlytextwidth]
+\column{.45\textwidth}
+\SlideHeading{Số bucket (20 GB)}
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Bucket & Thời gian & Task chậm nhất \\
+\midrule
+không salt & 39.8 s & 15.1 s \\
+4 & 32.5 s & 4.3 s \\
+8 & 32.9 s & 4.4 s \\
+16 & 32.5 s & 3.4 s \\
+32 & 32.0 s & 2.4 s \\
+\bottomrule
+\end{tabular}}
+\par\smallskip\small 4 bucket đã đạt đủ lợi ích (khoảng 18\%).
+\column{.51\textwidth}
+\SlideHeading{Độ mạnh của skew (39 GB)}
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Lấy mẫu peer & Sort-merge & Salted & Task chậm \\
+\midrule
+1/4,096 & 49.7 s & 48.5 s ($-2\%$) & 10.2 $\rightarrow$ 2.6 s \\
+1/2,024 & 65.1 s & 58.0 s ($-11\%$) & 21.0 $\rightarrow$ 5.1 s \\
+\bottomrule
+\end{tabular}}
+\KeyBox{lakeblue}{Salting chỉ có lợi khi task lệch nằm trên \textbf{đường găng} của job.}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Scale-out: càng nhiều dữ liệu, scale càng tốt}
+\centering\includegraphics[width=.66\linewidth]{../figures/slides/scale.png}
+\par\raggedright
+\begin{columns}[T,onlytextwidth]
+\column{.47\textwidth}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Cohort & 1 exec & 2 exec & 4 exec & $S_4$ & $E_4$ \\
+\midrule
+5 GB & 21.4 s & 15.2 s & 11.6 s & 1.84 & 46\% \\
+20 GB & 66.2 s & 35.4 s & 21.4 s & 3.09 & 77\% \\
+39 GB & 123.0 s & 63.7 s & 35.8 s & 3.44 & 86\% \\
+\bottomrule
+\end{tabular}
+\column{.49\textwidth}
+\footnotesize
+\begin{itemize}
+  \item 5 GB: chi phí cố định chiếm phần lớn thời gian
+  \item Weak scaling: 20 GB / 2 exec và 39 GB / 4 exec: 35.4 s và 35.8 s
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Số shuffle partition (39 GB, 4 executor)}
+\centering\includegraphics[width=.74\linewidth]{../figures/slides/partitions.png}
+\par\raggedright\small
+\begin{itemize}
+  \item 8 $\rightarrow$ 32: thời gian gần như không đổi, bộ nhớ đỉnh mỗi task 480 $\rightarrow$ 192 MB, không spill
+  \item 128: task quá ngắn, chậm hơn 10\%, số task attempt gấp 6 lần
+  \item \textbf{Chọn 32}: khoảng 8 task mỗi core; cả 5 cấu hình cùng checksum
+\end{itemize}
+\end{frame}
+
+%======================================================================
+\input{partitioning-slide}
+
+%======================================================================
+\begin{frame}{Cập nhật tăng dần bằng Iceberg \texttt{MERGE}}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}lrrrY@{}}
+\toprule
+Bước & Dữ liệu thêm & Tăng dần & Dựng lại & Kiểm tra \\
+\midrule
+5 $\rightarrow$ 20 GB & 15.26 GB, 169 file & 68.6 phút & 75.2 phút & 8 bảng Silver, 10 bảng Gold khớp \\
+20 $\rightarrow$ 39 GB & 19.71 GB, 112 file & 145.7 phút & 143.9 phút & 8 bảng Silver, 10 bảng Gold khớp \\
+\bottomrule
+\end{tabularx}
+\par\medskip\small
+\begin{itemize}
+  \item Mỗi bảng có snapshot mới; time travel về snapshot cũ trả đúng nội dung cũ
+  \item \textbf{Đúng nhưng không nhanh hơn}: copy-on-write ghi lại các bảng thực thể, merge bảng trích dẫn tốn ngang ghi mới
+\end{itemize}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Khôi phục khi mất executor (39 GB, 2 executor)}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\centering\includegraphics[width=\linewidth]{../figures/slides/fault.png}
+\column{.45\textwidth}
+\small
+Xoá pod executor (grace 0) khi stage đang đọc shuffle.
+\begin{itemize}
+  \item Mọi lần có lỗi đều cho \textbf{đúng checksum} của baseline
+  \item Chậm thêm 100--119 s: 6--8 task lỗi, 2--3 lần chạy lại stage, 1 executor thay thế
+  \item Phát hiện tới 30 s, khớp \code{missingPodDetectDelta}
+  \item Dữ liệu mất được tính lại từ \textbf{lineage}
+\end{itemize}
+\end{columns}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Thí nghiệm mở rộng: cả 4 đạt trên cả 3 cohort}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}p{.30\linewidth}Yc@{}}
+\toprule
+Thí nghiệm & Tiêu chí đạt & Kết quả 5 / 20 / 39 GB & \\
+\midrule
+PageRank, 10 vòng & Đủ 10 vòng; tổng rank $=1\pm10^{-9}$; L1 cuối $<10^{-3}$ & Tự viết 161--249 / 378--430 / 883 s; GraphFrames 451 / 555 / 7,026 s & \Pass \\\rowline
+HyperLogLog++ & Sai số $\leq 10\%$ & $-8.1\%$ / $+0.9\%$ / $-2.3\%$ & \Pass \\\rowline
+Bloom filter & Bật/tắt cùng kết quả, đọc ít byte hơn & Bỏ qua 94\% / 92\% / 79\% byte & \Pass \\\rowline
+Partition evolution & Giữ file cũ, bảng khớp Silver & 2023: 1 file cũ + 32 file mới & \Pass \\
+\bottomrule
+\end{tabularx}
+\par\medskip\small
+\begin{itemize}
+  \item PageRank tự viết nhanh hơn GraphFrames 8 lần ở 39 GB (4.46 M đỉnh, 9.34 M cạnh)
+  \item Partition evolution không cần ghi lại dữ liệu cũ
+\end{itemize}
+\end{frame}
+
+%======================================================================
+\begin{frame}{Kết luận}
+\small
+\begin{enumerate}\setlength{\itemsep}{3pt}
+  \item \textbf{Join:} broadcast bảng nhỏ nhanh hơn 4--12\%; hai bảng lớn thì shuffled hash nhanh hơn sort-merge 8--11\%.
+  \item \textbf{Skew:} salting giảm 11--29\% khi task lệch nằm trên đường găng; AQE bỏ lỡ skew vì đo byte đã nén.
+  \item \textbf{Scale:} hiệu suất 4 executor tăng từ 46\% (5 GB) lên 86\% (39 GB).
+  \item \textbf{Layout:} chia theo năm là đủ; 32 shuffle partition là điểm cân bằng.
+  \item \textbf{Chịu lỗi:} mất executor chậm thêm 100--119 s nhưng kết quả không đổi.
+\end{enumerate}
+\KeyBox{lakegray}{\textbf{Hạn chế:} tối đa 4 executor (quota 12 vCPU); 2--3 vòng mỗi biến thể; chưa lọc giá trị bất thường;
+chưa thử storage-partitioned join, decommission executor.}
+\SlideNote{Mã nguồn và báo cáo: \url{https://github.com/caohuythinh2005/scientific-knowledge-lake}}
 \end{frame}
 
 \hidePageNumber

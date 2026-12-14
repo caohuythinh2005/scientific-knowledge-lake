@@ -90,6 +90,8 @@
 \newcommand{\hustAuthorAlign}{\alignCenter}
 \newcommand{\hustInstAlign}{\alignCenter}
 
+% Label above the author list on the title page; redefine with \renewcommand.
+\newcommand{\hustTeamLabel}{Project team}
 \newcommand{\husttitlepage}{
 	{
 		\setbeamertemplate{background}{
@@ -110,7 +112,7 @@
 					{\hustSubtitleAlign \Large \bfseries \color{black!80} \insertsubtitle \par}
 					\vspace{0.3cm}
 					{\hustAuthorAlign
-						{\color{hustprimary} \large \textbf{Project team}} \\[5pt]
+						{\color{hustprimary} \large \textbf{\hustTeamLabel}} \\[5pt]
 						{\color{black} \insertauthor} \par
 					}
 					{\hustInstAlign

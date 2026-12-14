@@ -1,0 +1,29 @@
+\begin{frame}{Partitioning bảng works (truy vấn năm 2023)}
+\begin{columns}[T,onlytextwidth]
+\column{.52\textwidth}
+\footnotesize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrr@{}}
+\toprule
+5 GB & Theo năm & Năm + 32 bucket \\
+\midrule
+Số file dữ liệu & 346 & 6,603 \\
+Kích thước bảng & 135.8 MB & 177.3 MB \\
+File đọc cho năm 2023 & 1 & 32 \\
+Tỉ lệ file được bỏ qua & 99.71\% & 99.52\% \\
+Spark join năm 2023 & 37.8 s & 37.6 s \\
+Trino aggregate năm 2023 & 0.19 s & 0.32 s \\
+\bottomrule
+\end{tabular}}
+\par\smallskip{\scriptsize\color{lakegray}2 executor, 200 partition, trung vị 3 vòng; cùng checksum.}
+\column{.44\textwidth}
+\small
+\begin{itemize}
+  \item Chia theo năm đã bỏ qua gần hết file khi lọc một năm
+  \item Bucket theo \code{work\_id} không bỏ thêm được gì, lại tạo nhiều file nhỏ
+  \item Cả hai plan có đúng 7 Exchange: Spark không dùng bucket để bỏ shuffle
+  \item Trino phải mở 32 file thay vì 1
+\end{itemize}
+\KeyBox{lakegreen}{Ở quy mô này, chỉ chia theo năm là tốt hơn.}
+\end{columns}
+\end{frame}

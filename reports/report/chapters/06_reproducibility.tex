@@ -29,7 +29,7 @@ Series & Nominal 5 GB & Nominal 20 GB & Main 39 GB \\
 Join strategy & \Path{join5-12112127} & \Path{join20-12120442} & \Path{join39-12120442} \\\rowline
 Citation join & \Path{cite5-12131123} & \Path{cite20-12131123}, \Path{cite20bc-12131123} & \Path{cite39-12131123}, \Path{cite39bc-12131123} \\\rowline
 Skew profile & \Path{prof5-12131123} & \Path{prof20-12131123} & \Path{prof39-12131123} \\\rowline
-Skew peers & \Path{peers5-12120442} & \Path{peers20-12120442} & \Path{peers39b-12121212}, \Path{peersa-12130750} \\\rowline
+Skew peers & \Path{peers5-12120442}, \Path{peers5-12111845} & \Path{peers20-12120442} & \Path{peers39b-12121212}, \Path{peersa-12130750}, \Path{peers39-12120442} \\\rowline
 Salting buckets & --- & \Path{sens20b4-12130750} to \Path{sens20b32-12130750} & --- \\\rowline
 Scale-out & \Path{scale5-12111845} & \Path{scale20-12120442} & \Path{scale39-12120442} \\\rowline
 Fault recovery & \Path{ft5-12130959} & --- & \Path{ft39-12130959} \\\rowline
@@ -40,7 +40,10 @@ Stretch suites & \Path{st-05gb-1213*} & \Path{st-20gb-1213*} & \Path{st-39gb-121
 \end{tabularx}
 \end{table}
 
-Partitioning measured rounds use prefix \Path{part-12091958-r}. The incremental update runs use
+The pilot series \Path{join-12110650}, \Path{join-12110720}, \Path{scale-12110900} and
+\Path{skew-12110900} ran on the 5 GB cohort before the runner settings were fixed (200 shuffle
+partitions, an earlier image and, for the join pilot, two executors); they returned the same
+checksum as the final runs but are not compared with them. Partitioning measured rounds use prefix \Path{part-12091958-r}. The incremental update runs use
 \Path{incr-20gb-merge}, \Path{incr-39gb-merge} and the matching \Path{-gold} runs. Each run
 identifies its own data snapshot and hardware settings in the evidence.
 The source code, experiment scripts and this report are available at
