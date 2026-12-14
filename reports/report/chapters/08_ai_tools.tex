@@ -1,5 +1,27 @@
 \chapter{Use of AI tools}
-The team used Claude Code (Anthropic) as an assistant for writing and reviewing code, running
-the experiment scripts and drafting and formatting parts of this report. All reported numbers
-come from the run evidence, and the team checked the generated code and text against the
-sources and remains responsible for the content.
+The team used AI assistants for parts of the code, the experiment runs and the report.
+Table~\ref{tab:ai} lists each tool, where it was used, its purpose and how the team checked its
+output. All reported numbers come from the run evidence, and the team remains responsible for
+the content.
+
+\begin{table}[H]
+\centering
+\caption{AI tools used in the project}
+\label{tab:ai}
+\begin{tabularx}{\linewidth}{@{}L{.7}L{.9}L{1.2}L{1.2}@{}}
+\toprule
+Tool & Where it was used & Purpose & Human check \\
+\midrule
+Gemini 4 Neon, OpenAI Codex & Initial project codebase & Helped draft the baseline code that
+the team used as its starting point. & The team reviewed the baseline code before building on
+it. \\\rowline
+Claude Code & Cohort preparation, data validation and Iceberg experiments & Helped script the
+5 GB pipeline, write Trino integrity checks, compare partition layouts and implement incremental
+Silver updates with Iceberg \texttt{MERGE}. & All six partitioning runs produced the same row
+count and checksum; all eight Silver tables matched full rebuilds at 20 GB and 39 GB. \\\rowline
+Claude Code & Experiment execution and this report & Helped run experiment scripts and draft
+and format parts of the report. & The team used recorded measurements for the results and
+checked the generated text against its sources. \\
+\bottomrule
+\end{tabularx}
+\end{table}
