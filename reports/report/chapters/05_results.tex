@@ -25,6 +25,22 @@ theo cohort và (d) là các cách xử lý skew. Cột xám là baseline.}
 \label{fig:benchmarks}
 \end{figure}
 
+\section{Phát hiện phân tích}\label{sec:findings}
+Trên cohort 39 GB (snapshot 14/10/2026), so sánh 2019 với 2023, hai năm đã đủ dữ liệu
+(\Path{experiments/analytics/results/gold_39gb/}):
+
+\begin{itemize}
+  \item \textbf{Open access:} tỉ lệ article mở tăng từ 52.0\% lên 78.7\%.
+  \item \textbf{Hợp tác:} CN--US vẫn là cặp lớn nhất nhưng giảm từ 3,695 xuống 3,398 bài
+  ($-8\%$) dù công bố của CN tăng 54\%; GB--US tăng 19\%, DE--US tăng 28\%.
+  \item \textbf{Emerging topic:} ba topic tăng nhanh nhất năm 2023 trong Gold đều do một nguồn
+  đổ dữ liệu hàng loạt (ví dụ Forest Management and Policy: 8,128 trong 8,314 work là dataset).
+  Chỉ tính article, Computational Drug Discovery Methods tăng $\times$1.48 (314 lên 465).
+\end{itemize}
+
+Số liệu là của mẫu theo shard, không phải toàn bộ OpenAlex; số hợp tác là cận dưới vì khoảng
+40\% authorship không có institution.
+
 \section{Chiến lược join}
 \begin{table}[H]
 \centering
